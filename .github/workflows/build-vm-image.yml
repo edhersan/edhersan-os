@@ -21,7 +21,7 @@ concurrency:
 jobs:
   build-qcow2:
     name: Build VM qcow2 image
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: read
@@ -86,7 +86,7 @@ jobs:
   build-iso:
     name: Build installer ISO image
     if: ${{ inputs.build_iso }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: read
