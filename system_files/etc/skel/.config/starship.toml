@@ -1,0 +1,71 @@
+# EdhersanOS Starship Prompt
+# Aesthetic: JRPG 16-bit "DEV-WORLD" + Minimalist Dev + Punk/Ska (square blocks)
+
+add_newline = true
+
+format = """
+[▀▄](#B52B50 bg:#1C2538)\
+[ ](#1C2538 bg:#1C2538)\
+$username\
+$directory\
+$git_branch\
+$git_status\
+$cmd_duration\
+[ ](bg:#111622)
+$character"""
+
+palette = "edhersanos"
+
+[palettes.edhersanos]
+base = "#111622"
+surface = "#1C2538"
+blue = "#7CA8D6"
+ice = "#A3C6E8"
+punk = "#B52B50"
+ok = "#4FB477"
+text = "#F2F4F8"
+muted = "#9AA8C7"
+
+[username]
+show_always = false
+style_user = "bold fg:text bg:surface"
+style_root = "bold fg:punk bg:surface"
+format = "[$user ]($style)"
+
+[directory]
+style = "bold fg:ice bg:surface"
+format = "[ ▣ $path ]($style)"
+truncation_length = 4
+truncate_to_repo = true
+truncation_symbol = "…/"
+read_only = " 󰌾"
+read_only_style = "fg:punk bg:surface"
+
+[git_branch]
+symbol = " "
+style = "bold fg:blue bg:surface"
+format = "[┃](fg:punk bg:surface)[ $symbol$branch ]($style)"
+
+[git_status]
+style = "bold fg:punk bg:surface"
+format = "[($all_status$ahead_behind )]($style)"
+conflicted = "="
+ahead = "⇡${count}"
+behind = "⇣${count}"
+diverged = "⇕⇡${ahead_count}⇣${behind_count}"
+untracked = "?"
+stashed = "$"
+modified = "!"
+staged = "+"
+renamed = "»"
+deleted = "×"
+
+[cmd_duration]
+min_time = 2000
+style = "fg:muted bg:surface"
+format = "[┃](fg:blue bg:surface)[ ◷ $duration ]($style)"
+
+[character]
+success_symbol = "[▪](bold fg:punk)[❯](bold fg:ok)"
+error_symbol = "[▪](bold fg:punk)[❯](bold fg:punk)"
+vimcmd_symbol = "[▪](bold fg:blue)[❮](bold fg:blue)"

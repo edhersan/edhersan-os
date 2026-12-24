@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "edhersan@users.noreply.github.com",
+                "Name": "EdhersanOS"
+            }
+        ],
+        "Id": "EdhersanOS",
+        "License": "CC-BY-SA-4.0",
+        "Name": "EdhersanOS DEV-WORLD"
+    }
+}

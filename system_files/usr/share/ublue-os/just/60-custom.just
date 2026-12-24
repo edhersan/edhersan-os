@@ -24,4 +24,52 @@ setup-edhersan:
         org.remmina.Remmina \
         md.obsidian.Obsidian
 
-    echo "EdhersanOS setup complete!"
+    echo "EdhersanOS setup complete! Applying visual theme..."
+    ujust apply-edhersan-theme
+
+# Apply EdhersanOS visual identity (shell, Starship, Fastfetch, Konsole, KDE theme & wallpaper)
+apply-edhersan-theme:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    timestamp="$(date +%Y%m%d-%H%M%S)"
+
+    copy_with_backup() {
+        local src="$1"
+        local dest="$2"
+        if [[ ! -f "${src}" ]]; then
+            echo "WARNING: Template file not found: ${src}" >&2
+            return 0
+        fi
+        mkdir -p "$(dirname "${dest}")"
+        if [[ -f "${dest}" ]]; then
+            cp -a "${dest}" "${dest}.bak.${timestamp}"
+            echo "Backed up ${dest} -> ${dest}.bak.${timestamp}"
+        fi
+        cp -a "${src}" "${dest}"
+        echo "Applied ${dest}"
+    }
+
+    copy_with_backup /etc/skel/.config/fish/config.fish "${HOME}/.config/fish/config.fish"
+    copy_with_backup /etc/skel/.config/starship.toml "${HOME}/.config/starship.toml"
+    copy_with_backup /etc/skel/.config/fastfetch/config.jsonc "${HOME}/.config/fastfetch/config.jsonc"
+    copy_with_backup /etc/skel/.local/share/konsole/EdhersanOS.colorscheme "${HOME}/.local/share/konsole/EdhersanOS.colorscheme"
+    copy_with_backup /etc/skel/.local/share/konsole/EdhersanOS.profile "${HOME}/.local/share/konsole/EdhersanOS.profile"
+    copy_with_backup /etc/skel/.config/konsolerc "${HOME}/.config/konsolerc"
+
+    if command -v kwriteconfig6 >/dev/null 2>&1; then
+        kwriteconfig6 --file kdeglobals --group General --key fixed "JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1" || true
+    fi
+
+    if [[ -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" ]]; then
+        if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
+            plasma-apply-colorscheme EdhersanOS || true
+        fi
+        if command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+            plasma-apply-wallpaperimage /usr/share/wallpapers/EdhersanOS || true
+        fi
+    else
+        echo "No active graphical KDE session detected; re-run 'ujust apply-edhersan-theme' inside Plasma to apply the color scheme and wallpaper."
+    fi
+
+    echo "EdhersanOS theme applied!"

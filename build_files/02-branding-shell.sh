@@ -24,3 +24,9 @@ set_os_release_key PRETTY_NAME '"EdhersanOS (Aurora DX)"'
 set_os_release_key NAME '"EdhersanOS"'
 set_os_release_key ID 'edhersanos'
 set_os_release_key ID_LIKE '"aurora fedora"'
+set_os_release_key LOGO 'edhersanos'
+
+# Refresh hicolor icon cache so the EdhersanOS logo is indexed
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t /usr/share/icons/hicolor
+fi

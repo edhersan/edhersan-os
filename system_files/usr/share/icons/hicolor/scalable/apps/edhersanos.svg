@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" shape-rendering="crispEdges">
+  <!-- EdhersanOS 16-bit JRPG Pixel Emblem: Sword + Shield-Keyboard "E" -->
+  <!-- Grid: 32x32 virtual pixels (each unit = 2x2) -->
+  <!-- Palette: #111622 #1C2538 #A3C6E8 #B52B50 #F2F4F8 -->
+
+  <!-- Sword blade outline (top-right protruding behind shield) -->
+  <path fill="#111622" d="
+    M50,2 h10 v10 h-2 v2 h-2 v2 h-2 v2 h-2 v2 h-2 v-14 h2 v-2 h2 z
+    M48,14 h-2 v2 h2 z
+    M46,16 h-2 v2 h2 z
+  "/>
+  <!-- Sword blade body (top-right) -->
+  <path fill="#A3C6E8" d="
+    M52,4 h6 v6 h-2 v2 h-2 v2 h-2 v2 h-2 v-6 h2 v-2 h2 z
+  "/>
+  <!-- Sword blade bright edge -->
+  <path fill="#F2F4F8" d="
+    M52,4 h4 v2 h-2 v2 h-2 v2 h-2 v-4 h2 z
+    M56,6 h2 v2 h-2 z
+  "/>
+  <!-- Sword tip accent -->
+  <rect x="56" y="4" width="2" height="2" fill="#F2F4F8"/>
+
+  <!-- Sword hilt / crossguard / pommel (bottom-left protruding behind shield) -->
+  <path fill="#111622" d="
+    M4,48 h6 v2 h2 v2 h2 v2 h-2 v2 h-2 v2 h-2 v2 h-6 v-6 h2 v-2 h-2 z
+    M12,44 h4 v4 h-4 z
+    M10,46 h4 v4 h-4 z
+  "/>
+  <!-- Crossguard -->
+  <path fill="#A3C6E8" d="
+    M10,40 h4 v2 h2 v2 h2 v2 h2 v4 h-4 v-2 h-2 v-2 h-2 v-2 h-2 z
+  "/>
+  <rect x="10" y="40" width="2" height="2" fill="#F2F4F8"/>
+  <!-- Grip -->
+  <rect x="8" y="50" width="4" height="4" fill="#1C2538"/>
+  <rect x="10" y="48" width="4" height="4" fill="#1C2538"/>
+  <!-- Punk burgundy pommel -->
+  <rect x="4" y="54" width="6" height="6" fill="#B52B50"/>
+  <rect x="4" y="54" width="2" height="2" fill="#F2F4F8"/>
+
+  <!-- Shield outer shadow / outline (#111622) -->
+  <path fill="#111622" d="
+    M12,10 h40 v2 h2 v2 h2 v26 h-2 v4 h-2 v4 h-2 v2 h-2 v2 h-4 v2 h-4 v2 h-4 v2 h-8 v-2 h-4 v-2 h-4 v-2 h-4 v-2 h-2 v-2 h-2 v-4 h-2 v-4 h-2 v-26 h2 v-2 h2 z
+  "/>
+
+  <!-- Shield beveled 16-bit frame (#A3C6E8) -->
+  <path fill="#A3C6E8" d="
+    M14,12 h36 v2 h2 v2 h2 v24 h-2 v4 h-2 v2 h-2 v2 h-4 v2 h-4 v2 h-4 v2 h-8 v-2 h-4 v-2 h-4 v-2 h-4 v-2 h-2 v-2 h-2 v-4 h-2 v-24 h2 v-2 h2 z
+  "/>
+
+  <!-- Shield inner dark surface (#1C2538) -->
+  <path fill="#1C2538" d="
+    M16,14 h32 v2 h2 v2 h2 v22 h-2 v2 h-2 v2 h-2 v2 h-4 v2 h-4 v2 h-4 v2 h-4 v-2 h-4 v-2 h-4 v-2 h-4 v-2 h-2 v-2 h-2 v-2 h-2 v-22 h2 v-2 h2 z
+  "/>
+
+  <!-- Subtle beveled inner border line (#111622 bottom/right depth) -->
+  <path fill="#111622" d="
+    M16,14 h32 v2 h-30 v2 h-2 z
+    M50,18 h2 v22 h-2 z
+  "/>
+
+  <!-- Top punk burgundy header bar (16-bit RPG status strip) -->
+  <rect x="16" y="16" width="32" height="4" fill="#B52B50"/>
+  <!-- Corner pixel rivets / highlights -->
+  <rect x="14" y="12" width="4" height="2" fill="#F2F4F8"/>
+  <rect x="12" y="14" width="2" height="4" fill="#F2F4F8"/>
+  <rect x="44" y="16" width="2" height="2" fill="#F2F4F8"/>
+  <rect x="40" y="16" width="2" height="2" fill="#A3C6E8"/>
+
+  <!-- Pixel letter "E" centered on shield (#F2F4F8) -->
+  <!-- Left vertical spine -->
+  <rect x="22" y="24" width="4" height="16" fill="#F2F4F8"/>
+  <!-- Top horizontal bar -->
+  <rect x="26" y="24" width="16" height="4" fill="#F2F4F8"/>
+  <!-- Middle horizontal bar -->
+  <rect x="26" y="30" width="10" height="4" fill="#F2F4F8"/>
+  <!-- Middle bar punk tip accent -->
+  <rect x="36" y="30" width="4" height="4" fill="#B52B50"/>
+  <!-- Bottom horizontal bar -->
+  <rect x="26" y="36" width="16" height="4" fill="#F2F4F8"/>
+
+  <!-- Subtle 1px drop shadow under "E" -->
+  <path fill="#111622" d="
+    M26,28 h16 v2 h-16 z
+    M26,34 h14 v2 h-14 z
+    M24,40 h18 v2 h-18 z
+  "/>
+
+  <!-- Keyboard keycap row (shield-keyboard motif) -->
+  <!-- Row divider -->
+  <rect x="18" y="42" width="28" height="2" fill="#111622"/>
+  <!-- Key 1 -->
+  <rect x="18" y="44" width="4" height="4" fill="#A3C6E8"/>
+  <rect x="18" y="44" width="4" height="2" fill="#F2F4F8"/>
+  <!-- Key 2 -->
+  <rect x="24" y="44" width="4" height="4" fill="#A3C6E8"/>
+  <rect x="24" y="44" width="4" height="2" fill="#F2F4F8"/>
+  <!-- Spacebar (center) -->
+  <rect x="30" y="44" width="8" height="4" fill="#A3C6E8"/>
+  <rect x="30" y="44" width="8" height="2" fill="#F2F4F8"/>
+  <!-- Enter / action key (punk burgundy) -->
+  <rect x="40" y="44" width="6" height="4" fill="#B52B50"/>
+  <rect x="40" y="44" width="4" height="2" fill="#F2F4F8"/>
+
+  <!-- Bottom shield tip pixel accent -->
+  <rect x="26" y="50" width="12" height="2" fill="#111622"/>
+  <rect x="28" y="50" width="8" height="2" fill="#B52B50"/>
+  <rect x="30" y="52" width="4" height="2" fill="#A3C6E8"/>
+</svg>

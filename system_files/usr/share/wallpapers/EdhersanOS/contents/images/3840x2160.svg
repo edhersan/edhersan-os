@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 2160" width="3840" height="2160">
+  <defs>
+    <!-- Subtle radial vignette keeping focus calm behind windows -->
+    <radialGradient id="bgVignette" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#1C2538" stop-opacity="0.45"/>
+      <stop offset="65%" stop-color="#111622" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#0C101A" stop-opacity="1"/>
+    </radialGradient>
+
+    <!-- DEV-WORLD fine technical grid -->
+    <pattern id="fineGrid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#1C2538" stroke-width="1" stroke-opacity="0.65"/>
+    </pattern>
+
+    <!-- Major grid intersections with pixel crosshairs -->
+    <pattern id="majorGrid" width="240" height="240" patternUnits="userSpaceOnUse">
+      <path d="M 240 0 L 0 0 0 240" fill="none" stroke="#7CA8D6" stroke-width="1.2" stroke-opacity="0.09"/>
+      <rect x="237" y="239" width="6" height="2" fill="#A3C6E8" fill-opacity="0.16"/>
+      <rect x="239" y="237" width="2" height="6" fill="#A3C6E8" fill-opacity="0.16"/>
+    </pattern>
+
+    <!-- Discreet ska checkerboard corner accent -->
+    <pattern id="skaChecker" width="32" height="32" patternUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="16" height="16" fill="#1C2538" fill-opacity="0.85"/>
+      <rect x="16" y="16" width="16" height="16" fill="#1C2538" fill-opacity="0.85"/>
+      <rect x="16" y="0" width="16" height="16" fill="#111622" fill-opacity="0.7"/>
+      <rect x="0" y="16" width="16" height="16" fill="#111622" fill-opacity="0.7"/>
+    </pattern>
+  </defs>
+
+  <!-- Night-blue base (#111622) -->
+  <rect width="3840" height="2160" fill="#111622"/>
+  <rect width="3840" height="2160" fill="url(#bgVignette)"/>
+
+  <!-- Technical DEV-WORLD grid -->
+  <rect width="3840" height="2160" fill="url(#fineGrid)"/>
+  <rect width="3840" height="2160" fill="url(#majorGrid)"/>
+
+  <!-- Subtle 16-bit beveled outer RPG frame -->
+  <g shape-rendering="crispEdges">
+    <!-- Outer subtle border -->
+    <rect x="72" y="72" width="3696" height="2016" fill="none" stroke="#1C2538" stroke-width="8"/>
+    <rect x="80" y="80" width="3680" height="2000" fill="none" stroke="#7CA8D6" stroke-width="2" stroke-opacity="0.28"/>
+    <!-- Inner beveled line -->
+    <rect x="92" y="92" width="3656" height="1976" fill="none" stroke="#1C2538" stroke-width="2" stroke-opacity="0.85"/>
+
+    <!-- Corner 16-bit pixel brackets (#A3C6E8) -->
+    <!-- Top-left -->
+    <rect x="72" y="72" width="48" height="6" fill="#A3C6E8" fill-opacity="0.55"/>
+    <rect x="72" y="72" width="6" height="48" fill="#A3C6E8" fill-opacity="0.55"/>
+    <rect x="84" y="84" width="12" height="12" fill="#B52B50" fill-opacity="0.9"/>
+    <!-- Top-right -->
+    <rect x="3720" y="72" width="48" height="6" fill="#A3C6E8" fill-opacity="0.55"/>
+    <rect x="3762" y="72" width="6" height="48" fill="#A3C6E8" fill-opacity="0.55"/>
+    <rect x="3744" y="84" width="12" height="12" fill="#7CA8D6" fill-opacity="0.45"/>
+    <!-- Bottom-left -->
+    <rect x="72" y="2082" width="48" height="6" fill="#A3C6E8" fill-opacity="0.55"/>
+    <rect x="72" y="2040" width="6" height="48" fill="#A3C6E8" fill-opacity="0.55"/>
+    <rect x="84" y="2064" width="12" height="12" fill="#7CA8D6" fill-opacity="0.45"/>
+    <!-- Bottom-right -->
+    <rect x="3720" y="2082" width="48" height="6" fill="#A3C6E8" fill-opacity="0.55"/>
+    <rect x="3762" y="2040" width="6" height="48" fill="#A3C6E8" fill-opacity="0.55"/>
+
+    <!-- Minimal punk burgundy accent bar + pixel status LEDs (top-left notch) -->
+    <rect x="144" y="76" width="160" height="8" fill="#B52B50"/>
+    <rect x="320" y="76" width="12" height="8" fill="#A3C6E8" fill-opacity="0.7"/>
+    <rect x="340" y="76" width="12" height="8" fill="#7CA8D6" fill-opacity="0.5"/>
+    <rect x="360" y="76" width="12" height="8" fill="#4FB477" fill-opacity="0.85"/>
+
+    <!-- Discreet ska checkerboard accent block (bottom-right corner) -->
+    <g transform="translate(3488, 1872)">
+      <rect x="0" y="0" width="256" height="192" fill="url(#skaChecker)" opacity="0.55"/>
+      <rect x="0" y="0" width="256" height="2" fill="#7CA8D6" fill-opacity="0.22"/>
+      <rect x="0" y="0" width="2" height="192" fill="#7CA8D6" fill-opacity="0.22"/>
+      <!-- Stepped cutout overlay for organic pixel fade -->
+      <rect x="0" y="0" width="128" height="64" fill="#111622" fill-opacity="0.85"/>
+      <rect x="0" y="64" width="64" height="64" fill="#111622" fill-opacity="0.8"/>
+      <rect x="128" y="0" width="64" height="32" fill="#111622" fill-opacity="0.7"/>
+      <rect x="64" y="64" width="32" height="32" fill="#111622" fill-opacity="0.55"/>
+      <!-- Tiny punk burgundy checkerboard tiles -->
+      <rect x="224" y="160" width="16" height="16" fill="#B52B50" fill-opacity="0.9"/>
+      <rect x="240" y="176" width="16" height="16" fill="#B52B50" fill-opacity="0.9"/>
+      <rect x="208" y="176" width="16" height="16" fill="#7CA8D6" fill-opacity="0.45"/>
+    </g>
+
+    <!-- Subtle centered geometric pixel emblem watermark (low contrast) -->
+    <g transform="translate(1824, 960)" opacity="0.22">
+      <!-- Outer beveled shield diamond -->
+      <rect x="16" y="0" width="160" height="8" fill="#7CA8D6"/>
+      <rect x="8" y="8" width="8" height="8" fill="#7CA8D6"/>
+      <rect x="176" y="8" width="8" height="8" fill="#7CA8D6"/>
+      <rect x="0" y="16" width="8" height="112" fill="#7CA8D6"/>
+      <rect x="184" y="16" width="8" height="112" fill="#7CA8D6"/>
+      <rect x="8" y="128" width="16" height="8" fill="#7CA8D6"/>
+      <rect x="168" y="128" width="16" height="8" fill="#7CA8D6"/>
+      <rect x="24" y="136" width="24" height="8" fill="#7CA8D6"/>
+      <rect x="144" y="136" width="24" height="8" fill="#7CA8D6"/>
+      <rect x="48" y="144" width="24" height="8" fill="#7CA8D6"/>
+      <rect x="120" y="144" width="24" height="8" fill="#7CA8D6"/>
+      <rect x="72" y="152" width="48" height="8" fill="#7CA8D6"/>
+      <!-- Burgundy top strip -->
+      <rect x="16" y="16" width="160" height="12" fill="#B52B50" fill-opacity="0.9"/>
+      <!-- Minimal pixel "E" -->
+      <rect x="60" y="48" width="16" height="68" fill="#F2F4F8"/>
+      <rect x="76" y="48" width="56" height="14" fill="#F2F4F8"/>
+      <rect x="76" y="75" width="36" height="14" fill="#F2F4F8"/>
+      <rect x="112" y="75" width="14" height="14" fill="#B52B50"/>
+      <rect x="76" y="102" width="56" height="14" fill="#F2F4F8"/>
+    </g>
+
+    <!-- Bottom-left minimal coordinate bar -->
+    <rect x="128" y="2036" width="24" height="4" fill="#B52B50" fill-opacity="0.85"/>
+    <text x="164" y="2045" fill="#9AA8C7" fill-opacity="0.45" font-family="monospace" font-size="20" letter-spacing="4">DEV-WORLD // EDHERSAN OS</text>
+  </g>
+</svg>
