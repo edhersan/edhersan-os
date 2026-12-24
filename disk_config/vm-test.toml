@@ -1,0 +1,11 @@
+[[customizations.filesystem]]
+mountpoint = "/"
+minsize = "25 GiB"
+
+[[customizations.user]]
+name = "edhersan"
+password = "edhersan"
+groups = ["wheel"]
+
+[customizations.kernel]
+append = "systemd.wants=sshd.service console=ttyS0,115200 console=tty0"
