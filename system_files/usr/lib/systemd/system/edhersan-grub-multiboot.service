@@ -1,0 +1,14 @@
+[Unit]
+Description=Configure EdhersanOS GRUB theme and multiboot (os-prober)
+After=local-fs.target
+ConditionPathExists=/etc/default/grub
+ConditionPathExists=/boot/grub2/grub.cfg
+ConditionPathExists=!/var/lib/edhersanos/.grub-multiboot-configured
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/edhersanos/configure-grub-multiboot.sh --mark-configured
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

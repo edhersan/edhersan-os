@@ -12,6 +12,9 @@ setup-edhersan:
     fi
     brew bundle --file=/usr/share/edhersanos/Brewfile
 
+    echo "Ensuring Bazaar app store is installed..."
+    sudo flatpak preinstall -y --noninteractive || flatpak install -y --noninteractive flathub io.github.kolunmi.Bazaar
+
     echo "Installing Flatpak applications from Flathub..."
     flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
     flatpak install -y --noninteractive flathub \
@@ -84,35 +87,53 @@ apply-edhersan-theme:
 
     echo "EdhersanOS theme applied!"
 
-# Install the EdhersanOS GRUB theme into /boot/grub2/themes/edhersanos
+# Install the EdhersanOS GRUB theme and configure multiboot (os-prober + visible menu)
 apply-edhersan-grub:
     #!/usr/bin/env bash
     set -euo pipefail
+    sudo /usr/libexec/edhersanos/configure-grub-multiboot.sh
 
-    SRC_DIR="/usr/share/grub/themes/edhersanos"
-    DEST_DIR="/boot/grub2/themes/edhersanos"
+# Launch the graphical EdhersanOS optional apps installer (kdialog + konsole)
+apps-utiles:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    /usr/bin/edhersan-apps-utiles
 
-    if [[ ! -d "${SRC_DIR}" ]]; then
-        echo "ERROR: GRUB theme source directory not found: ${SRC_DIR}" >&2
-        exit 1
-    fi
+# Launch the graphical EdhersanOS optional gaming apps installer (kdialog + konsole)
+apps-gaming:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    /usr/bin/edhersan-apps-gaming
 
-    sudo mkdir -p /boot/grub2/themes
-    sudo rm -rf "${DEST_DIR}"
-    sudo cp -a "${SRC_DIR}" "${DEST_DIR}"
+# Install or repair the Bazaar Flatpak app store from Flathub
+install-bazaar:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    sudo flatpak preinstall -y --noninteractive || flatpak install -y --noninteractive flathub io.github.kolunmi.Bazaar
+    echo "Bazaar is ready!"
 
-    if [[ -f /etc/default/grub ]]; then
-        if sudo grep -q '^GRUB_THEME=' /etc/default/grub; then
-            sudo sed -i 's|^GRUB_THEME=.*|GRUB_THEME="/boot/grub2/themes/edhersanos/theme.txt"|' /etc/default/grub
-        else
-            echo 'GRUB_THEME="/boot/grub2/themes/edhersanos/theme.txt"' | sudo tee -a /etc/default/grub >/dev/null
-        fi
-        if command -v grub2-mkconfig >/dev/null 2>&1 && [[ -f /boot/grub2/grub.cfg ]]; then
-            echo "Theme copied to ${DEST_DIR} and /etc/default/grub updated."
-            echo "Note: Regenerating /boot/grub2/grub.cfg on bootc/ostree systems may overwrite managed bootloader entries; reboot or run 'sudo grub2-mkconfig -o /boot/grub2/grub.cfg' only if using a custom GRUB config."
-        fi
-    else
-        echo "Theme copied to ${DEST_DIR}. /etc/default/grub not found; add GRUB_THEME=\"${DEST_DIR}/theme.txt\" if your bootloader uses it."
-    fi
+# Re-run os-prober and update GRUB multiboot entries (Windows / other Linux distros)
+update-multiboot:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    sudo /usr/libexec/edhersanos/configure-grub-multiboot.sh
 
-    echo "EdhersanOS GRUB theme installed at ${DEST_DIR}!"
+# Sync hardware clock for dual-boot with Windows: 'local' (default) or 'utc' to revert
+fix-dualboot-clock mode="local":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{mode}}" in
+        local)
+            sudo timedatectl set-local-rtc 1 --adjust-system-clock
+            echo "RTC set to local time for Windows dual-boot compatibility."
+            ;;
+        utc)
+            sudo timedatectl set-local-rtc 0 --adjust-system-clock
+            echo "RTC reverted to UTC (Linux standard)."
+            ;;
+        *)
+            echo "ERROR: Invalid mode '{{mode}}'. Use 'local' or 'utc'." >&2
+            exit 1
+            ;;
+    esac

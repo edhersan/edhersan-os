@@ -1,0 +1,26 @@
+# EdhersanOS — Plantilla interactiva para bootc-image-builder (anaconda-iso)
+# Copia este archivo a output/config.toml antes de generar la ISO local.
+#
+# NOTA DUAL-BOOT (Windows / otras distros Linux):
+# - Se deja `kickstart.contents = ""` para impedir que bootc-image-builder
+#   inyecte `clearpart --all` o `autopart` de forma automática.
+# - El módulo Storage permanece 100% interactivo en la GUI de Anaconda para
+#   instalar en espacio libre y conservar la partición EFI existente.
+
+[customizations.installer.kickstart]
+contents = ""
+
+[customizations.installer.modules]
+enable = [
+  "org.fedoraproject.Anaconda.Modules.Storage",
+  "org.fedoraproject.Anaconda.Modules.Runtime",
+  "org.fedoraproject.Anaconda.Modules.Network",
+  "org.fedoraproject.Anaconda.Modules.Security",
+  "org.fedoraproject.Anaconda.Modules.Services",
+  "org.fedoraproject.Anaconda.Modules.Users",
+  "org.fedoraproject.Anaconda.Modules.Timezone"
+]
+
+disable = [
+  "org.fedoraproject.Anaconda.Modules.Subscription"
+]

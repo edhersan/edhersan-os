@@ -1,0 +1,343 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# EdhersanOS — Apps Gaming (instalador gráfico opcional con kdialog + konsole)
+# Todas las aplicaciones son opcionales y están desmarcadas por defecto.
+
+is_flatpak_installed() {
+    flatpak info "$1" >/dev/null 2>&1
+}
+
+is_rpm_installed() {
+    rpm -q "$1" >/dev/null 2>&1
+}
+
+mangohud_layer_installed() {
+    flatpak list --runtime --columns=application 2>/dev/null | grep -qx "org.freedesktop.Platform.VulkanLayer.MangoHud"
+}
+
+steam_devices_present() {
+    is_rpm_installed game-devices-udev || is_rpm_installed steam-devices
+}
+
+status_flatpak() { is_flatpak_installed "$1" && echo "[Instalado]" || echo "[Pendiente]"; }
+status_mangohud() {
+    if mangohud_layer_installed; then
+        echo "[Instalado]"
+    else
+        echo "[Pendiente]"
+    fi
+}
+status_gamemode() {
+    if command -v gamemoderun >/dev/null 2>&1 || is_rpm_installed gamemode; then
+        echo "[Instalado]"
+    else
+        echo "[Pendiente]"
+    fi
+}
+status_steamdevices() {
+    if steam_devices_present; then
+        echo "[Instalado]"
+    else
+        echo "[Pendiente]"
+    fi
+}
+
+label_for_id() {
+    case "$1" in
+        steam)        echo "[Launcher] Steam (Flatpak + acceso ~/Games)" ;;
+        lutris)       echo "[Launcher] Lutris (Flatpak + acceso ~/Games)" ;;
+        heroic)       echo "[Launcher] Heroic Games Launcher (Flatpak + acceso ~/Games)" ;;
+        bottles)      echo "[Launcher] Bottles (Flatpak)" ;;
+        protonup)     echo "[Proton/Rendimiento] ProtonUp-Qt (Flatpak)" ;;
+        protontricks) echo "[Proton/Rendimiento] Protontricks (Flatpak)" ;;
+        mangohud)     echo "[Proton/Rendimiento] MangoHud VulkanLayer (Flatpak)" ;;
+        gamemode)     echo "[Proton/Rendimiento] GameMode (verificar/activar)" ;;
+        retroarch)    echo "[Emulación] RetroArch (Flatpak)" ;;
+        ppsspp)       echo "[Emulación] PPSSPP (Flatpak)" ;;
+        duckstation)  echo "[Emulación] DuckStation (Flatpak)" ;;
+        pcsx2)        echo "[Emulación] PCSX2 (Flatpak)" ;;
+        dolphin)      echo "[Emulación] Dolphin Emulator (Flatpak)" ;;
+        rpcs3)        echo "[Emulación] RPCS3 (Flatpak)" ;;
+        obs)          echo "[Streaming/Audio] OBS Studio (Flatpak)" ;;
+        easyeffects)  echo "[Streaming/Audio] EasyEffects (Flatpak)" ;;
+        antimicrox)   echo "[Mandos] AntiMicroX (Flatpak)" ;;
+        steamdevices) echo "[Mandos] Steam Devices / reglas udev de mandos" ;;
+        *)            echo "$1" ;;
+    esac
+}
+
+needs_rpm_install() {
+    case "$1" in
+        gamemode)
+            ! command -v gamemoderun >/dev/null 2>&1 && ! is_rpm_installed gamemode
+            ;;
+        steamdevices)
+            ! steam_devices_present
+            ;;
+        *) return 1 ;;
+    esac
+}
+
+run_gui() {
+    if ! command -v kdialog >/dev/null 2>&1; then
+        echo "ERROR: kdialog no está disponible." >&2
+        exit 1
+    fi
+
+    local raw_selection
+    raw_selection="$(kdialog \
+        --title "EdhersanOS — Apps Gaming" \
+        --geometry 780x680 \
+        --checklist "Selecciona las herramientas gaming opcionales que deseas instalar o verificar (desmarcadas por defecto):" \
+        steam        "[Launcher] Steam (Flatpak) $(status_flatpak com.valvesoftware.Steam)" off \
+        lutris       "[Launcher] Lutris (Flatpak) $(status_flatpak net.lutris.Lutris)" off \
+        heroic       "[Launcher] Heroic Games Launcher (Flatpak) $(status_flatpak com.heroicgameslauncher.hgl)" off \
+        bottles      "[Launcher] Bottles (Flatpak) $(status_flatpak com.usebottles.bottles)" off \
+        protonup     "[Proton/Rendimiento] ProtonUp-Qt (Flatpak) $(status_flatpak net.davidotek.pupgui2)" off \
+        protontricks "[Proton/Rendimiento] Protontricks (Flatpak) $(status_flatpak com.github.Matoking.protontricks)" off \
+        mangohud     "[Proton/Rendimiento] MangoHud VulkanLayer (Flatpak) $(status_mangohud)" off \
+        gamemode     "[Proton/Rendimiento] GameMode $(status_gamemode)" off \
+        retroarch    "[Emulación] RetroArch (Flatpak) $(status_flatpak org.libretro.RetroArch)" off \
+        ppsspp       "[Emulación] PPSSPP (Flatpak) $(status_flatpak org.ppsspp.PPSSPP)" off \
+        duckstation  "[Emulación] DuckStation (Flatpak) $(status_flatpak org.duckstation.DuckStation)" off \
+        pcsx2        "[Emulación] PCSX2 (Flatpak) $(status_flatpak net.pcsx2.PCSX2)" off \
+        dolphin      "[Emulación] Dolphin Emulator (Flatpak) $(status_flatpak org.DolphinEmu.dolphin-emu)" off \
+        rpcs3        "[Emulación] RPCS3 (Flatpak) $(status_flatpak net.rpcs3.RPCS3)" off \
+        obs          "[Streaming/Audio] OBS Studio (Flatpak) $(status_flatpak com.obsproject.Studio)" off \
+        easyeffects  "[Streaming/Audio] EasyEffects (Flatpak) $(status_flatpak com.github.wwmm.easyeffects)" off \
+        antimicrox   "[Mandos] AntiMicroX (Flatpak) $(status_flatpak io.github.antimicrox.antimicrox)" off \
+        steamdevices "[Mandos] Steam Devices / udev $(status_steamdevices)" off \
+    )" || exit 0
+
+    raw_selection="${raw_selection//\"/}"
+    if [[ -z "${raw_selection// /}" ]]; then
+        exit 0
+    fi
+
+    read -r -a selected <<< "$raw_selection"
+
+    local summary=""
+    local need_reboot=false
+    local id
+    for id in "${selected[@]}"; do
+        summary+="  • $(label_for_id "$id")"$'\n'
+        if needs_rpm_install "$id"; then
+            need_reboot=true
+        fi
+    done
+
+    local reboot_note=""
+    if [[ "$need_reboot" == "true" ]]; then
+        reboot_note=$'\n\nAviso: Al menos un paquete de sistema faltante usará rpm-ostree y requerirá reiniciar para completarse.'
+    fi
+
+    kdialog \
+        --title "Confirmar instalación — EdhersanOS Gaming" \
+        --yesno "Se instalarán o verificarán los siguientes elementos:\n\n${summary}${reboot_note}\n\n¿Deseas continuar?" \
+        || exit 0
+
+    if command -v konsole >/dev/null 2>&1; then
+        exec konsole --title "EdhersanOS — Apps Gaming" -e /usr/bin/edhersan-apps-gaming --run "${selected[@]}"
+    else
+        exec /usr/bin/edhersan-apps-gaming --run "${selected[@]}"
+    fi
+}
+
+run_install() {
+    local -a selected=("$@")
+    local -a flatpaks=()
+    local -a games_dir_apps=()
+    local -a rpms=()
+    local -a successes=()
+    local -a failures=()
+
+    local do_mangohud=false do_gamemode=false do_steamdevices=false
+
+    record_ok() { successes+=("$1"); echo "[OK] $1"; }
+    record_fail() { failures+=("$1"); echo "[ERROR] $1" >&2; }
+
+    echo "============================================================"
+    echo " EdhersanOS — Apps Gaming (Instalación paso a paso)"
+    echo "============================================================"
+    echo ""
+
+    local id
+    for id in "${selected[@]}"; do
+        case "$id" in
+            steam)
+                flatpaks+=("com.valvesoftware.Steam")
+                games_dir_apps+=("com.valvesoftware.Steam")
+                ;;
+            lutris)
+                flatpaks+=("net.lutris.Lutris")
+                games_dir_apps+=("net.lutris.Lutris")
+                ;;
+            heroic)
+                flatpaks+=("com.heroicgameslauncher.hgl")
+                games_dir_apps+=("com.heroicgameslauncher.hgl")
+                ;;
+            bottles)      flatpaks+=("com.usebottles.bottles") ;;
+            protonup)     flatpaks+=("net.davidotek.pupgui2") ;;
+            protontricks) flatpaks+=("com.github.Matoking.protontricks") ;;
+            mangohud)     do_mangohud=true ;;
+            gamemode)     do_gamemode=true ;;
+            retroarch)    flatpaks+=("org.libretro.RetroArch") ;;
+            ppsspp)       flatpaks+=("org.ppsspp.PPSSPP") ;;
+            duckstation)  flatpaks+=("org.duckstation.DuckStation") ;;
+            pcsx2)        flatpaks+=("net.pcsx2.PCSX2") ;;
+            dolphin)      flatpaks+=("org.DolphinEmu.dolphin-emu") ;;
+            rpcs3)        flatpaks+=("net.rpcs3.RPCS3") ;;
+            obs)          flatpaks+=("com.obsproject.Studio") ;;
+            easyeffects)  flatpaks+=("com.github.wwmm.easyeffects") ;;
+            antimicrox)   flatpaks+=("io.github.antimicrox.antimicrox") ;;
+            steamdevices) do_steamdevices=true ;;
+        esac
+    done
+
+    echo "--- Fase 1: Flatpaks, permisos y verificación sin reinicio ---"
+
+    local touched_flatpak=false
+    if [[ "${#flatpaks[@]}" -gt 0 || "$do_mangohud" == "true" ]]; then
+        flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+    fi
+
+    if [[ "${#flatpaks[@]}" -gt 0 ]]; then
+        touched_flatpak=true
+        echo ""
+        echo ">> Instalando Flatpaks desde Flathub: ${flatpaks[*]}"
+        if flatpak install -y --noninteractive flathub "${flatpaks[@]}"; then
+            record_ok "Flatpaks instalados: ${flatpaks[*]}"
+        else
+            record_fail "Error instalando algunos Flatpaks: ${flatpaks[*]}"
+        fi
+    fi
+
+    # Permisos ~/Games para Steam, Lutris o Heroic
+    if [[ "${#games_dir_apps[@]}" -gt 0 ]]; then
+        echo ""
+        echo ">> Configurando acceso a ~/Games para launchers seleccionados..."
+        mkdir -p "$HOME/Games"
+        local app
+        for app in "${games_dir_apps[@]}"; do
+            if flatpak override --user --filesystem="$HOME/Games" "$app"; then
+                record_ok "Permiso ~/Games aplicado a $app"
+            else
+                record_fail "No se pudo aplicar permiso ~/Games a $app"
+            fi
+        done
+    fi
+
+    # MangoHud VulkanLayer para Flatpak (detectando ramas activas de org.freedesktop.Platform)
+    if [[ "$do_mangohud" == "true" ]]; then
+        touched_flatpak=true
+        echo ""
+        echo ">> Instalando org.freedesktop.Platform.VulkanLayer.MangoHud para Flatpak..."
+        local -a branches=()
+        mapfile -t branches < <(
+            flatpak list --runtime --columns=application,branch 2>/dev/null \
+                | awk '$1 == "org.freedesktop.Platform" { print $2 }' \
+                | sort -u
+        )
+        if [[ "${#branches[@]}" -eq 0 ]]; then
+            branches=("25.08" "24.08")
+        fi
+        local mh_ok=false
+        local br
+        for br in "${branches[@]}"; do
+            echo "   Intentando rama ${br}..."
+            if flatpak install -y --noninteractive flathub "org.freedesktop.Platform.VulkanLayer.MangoHud//${br}"; then
+                record_ok "MangoHud VulkanLayer (${br}) instalado."
+                mh_ok=true
+            fi
+        done
+        if [[ "$mh_ok" == "false" ]]; then
+            if flatpak install -y --noninteractive flathub org.freedesktop.Platform.VulkanLayer.MangoHud; then
+                record_ok "MangoHud VulkanLayer instalado."
+            else
+                record_fail "No se pudo instalar MangoHud VulkanLayer para Flatpak."
+            fi
+        fi
+    fi
+
+    # Sincronización de runtimes NVIDIA (GL.nvidia-* + NVENC)
+    if [[ "$touched_flatpak" == "true" ]]; then
+        echo ""
+        echo ">> Sincronizando runtimes Flatpak/NVIDIA (flatpak update)..."
+        if flatpak update -y --noninteractive; then
+            record_ok "Runtimes Flatpak/NVIDIA sincronizados."
+        else
+            record_fail "Advertencia: flatpak update devolvió errores."
+        fi
+    fi
+
+    # GameMode
+    if [[ "$do_gamemode" == "true" ]]; then
+        echo ""
+        echo ">> Verificando GameMode..."
+        if command -v gamemoderun >/dev/null 2>&1 || is_rpm_installed gamemode; then
+            gamemoded -t >/dev/null 2>&1 || true
+            record_ok "GameMode ya está preinstalado y listo (usa 'gamemoderun %command%' en Steam)."
+        else
+            rpms+=("gamemode")
+        fi
+    fi
+
+    # Steam Devices / reglas udev para mandos
+    if [[ "$do_steamdevices" == "true" ]]; then
+        echo ""
+        echo ">> Verificando reglas udev de mandos (game-devices-udev / steam-devices)..."
+        if steam_devices_present; then
+            if sudo udevadm control --reload-rules && sudo udevadm trigger; then
+                record_ok "Reglas udev de mandos presentes y recargadas."
+            else
+                record_ok "Reglas udev de mandos ya están instaladas (no se pudo recargar udev)."
+            fi
+        else
+            rpms+=("game-devices-udev")
+        fi
+    fi
+
+    # Fase 2: paquetes de sistema faltantes en una única transacción rpm-ostree
+    local ostree_ok=false
+    if [[ "${#rpms[@]}" -gt 0 ]]; then
+        echo ""
+        echo "--- Fase 2: Paquetes de sistema faltantes (rpm-ostree) ---"
+        echo ">> Ejecutando: sudo rpm-ostree install --idempotent ${rpms[*]}"
+        if sudo rpm-ostree install --idempotent "${rpms[@]}"; then
+            record_ok "rpm-ostree completado: ${rpms[*]} (requiere reinicio)"
+            ostree_ok=true
+        else
+            record_fail "Falló rpm-ostree install: ${rpms[*]}"
+        fi
+    fi
+
+    echo ""
+    echo "============================================================"
+    echo " Resumen de ejecución (Apps Gaming)"
+    echo "============================================================"
+    echo "Éxitos (${#successes[@]}):"
+    for item in "${successes[@]}"; do echo "  ✓ $item"; done
+    if [[ "${#failures[@]}" -gt 0 ]]; then
+        echo "Errores (${#failures[@]}):"
+        for item in "${failures[@]}"; do echo "  ✗ $item"; done
+    fi
+    echo "============================================================"
+
+    if [[ "$ostree_ok" == "true" ]] && command -v kdialog >/dev/null 2>&1; then
+        if kdialog --title "Reinicio requerido — EdhersanOS Gaming" \
+            --yesno "Los paquetes de sistema (${rpms[*]}) ya están preparados con rpm-ostree.\n\n¿Deseas reiniciar ahora para activarlos?"; then
+            systemctl reboot
+        fi
+    fi
+
+    echo ""
+    read -rp "Presiona Enter para cerrar esta ventana..." _
+}
+
+if [[ "${1:-}" == "--run" ]]; then
+    shift
+    run_install "$@"
+else
+    run_gui
+fi

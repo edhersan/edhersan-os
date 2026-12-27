@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Apps útiles
+Comment=Instala herramientas opcionales para desarrollo, red y productividad en EdhersanOS
+Icon=edhersanos
+Exec=/usr/bin/edhersan-apps-utiles
+Categories=System;Utility;
+Terminal=false

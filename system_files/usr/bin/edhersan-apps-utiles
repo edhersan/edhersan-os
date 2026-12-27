@@ -1,0 +1,442 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# EdhersanOS — Apps útiles (instalador gráfico opcional con kdialog + konsole)
+# Todas las aplicaciones son opcionales y están desmarcadas por defecto.
+
+ensure_brew_env() {
+    if ! command -v brew >/dev/null 2>&1 && [[ -x /home/linuxbrew/.linuxbrew/bin/brew ]]; then
+        eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+    fi
+}
+
+is_flatpak_installed() {
+    flatpak info "$1" >/dev/null 2>&1
+}
+
+is_rpm_installed() {
+    rpm -q "$1" >/dev/null 2>&1
+}
+
+is_in_group() {
+    id -nG "$USER" 2>/dev/null | tr ' ' '\n' | grep -qx "$1"
+}
+
+brave_installed() {
+    command -v brave-browser >/dev/null 2>&1 || is_rpm_installed brave-browser || is_flatpak_installed com.brave.Browser
+}
+
+status_fish() {
+    local current_shell
+    current_shell="$(getent passwd "$USER" | cut -d: -f7)"
+    if [[ "$current_shell" == "/usr/bin/fish" || "$current_shell" == "/bin/fish" ]]; then
+        echo "[Instalado]"
+    else
+        echo "[Pendiente]"
+    fi
+}
+
+status_vscode() {
+    if command -v code >/dev/null 2>&1 || is_flatpak_installed com.visualstudio.code; then
+        echo "[Instalado]"
+    else
+        echo "[Pendiente]"
+    fi
+}
+
+status_opencode() {
+    ensure_brew_env
+    if command -v opencode >/dev/null 2>&1 || [[ -x "$HOME/.opencode/bin/opencode" ]]; then
+        echo "[Instalado]"
+    else
+        echo "[Pendiente]"
+    fi
+}
+
+status_antigravity() {
+    if command -v agy >/dev/null 2>&1 || [[ -x "$HOME/.local/bin/agy" ]]; then
+        echo "[Instalado]"
+    else
+        echo "[Pendiente]"
+    fi
+}
+
+status_brave() {
+    if brave_installed; then
+        echo "[Instalado]"
+    else
+        echo "[Pendiente]"
+    fi
+}
+
+status_edge() { is_flatpak_installed com.microsoft.Edge && echo "[Instalado]" || echo "[Pendiente]"; }
+status_remmina() { is_flatpak_installed org.remmina.Remmina && echo "[Instalado]" || echo "[Pendiente]"; }
+status_fortinet() {
+    if is_rpm_installed openfortivpn && is_rpm_installed NetworkManager-fortisslvpn; then
+        echo "[Instalado]"
+    else
+        echo "[Pendiente]"
+    fi
+}
+status_tigervnc() { is_rpm_installed tigervnc && echo "[Instalado]" || echo "[Pendiente]"; }
+status_git() { command -v git >/dev/null 2>&1 && echo "[Instalado]" || echo "[Pendiente]"; }
+status_gh() { ensure_brew_env; command -v gh >/dev/null 2>&1 && echo "[Instalado]" || echo "[Pendiente]"; }
+status_docker() {
+    if systemctl is-enabled docker.socket >/dev/null 2>&1 && is_in_group docker; then
+        echo "[Instalado]"
+    else
+        echo "[Pendiente]"
+    fi
+}
+status_psql() {
+    ensure_brew_env
+    if command -v psql >/dev/null 2>&1 || [[ -x /home/linuxbrew/.linuxbrew/opt/libpq/bin/psql ]]; then
+        echo "[Instalado]"
+    else
+        echo "[Pendiente]"
+    fi
+}
+status_vagrant() {
+    if is_rpm_installed vagrant && is_rpm_installed vagrant-libvirt; then
+        echo "[Instalado]"
+    else
+        echo "[Pendiente]"
+    fi
+}
+status_kvm() {
+    if systemctl is-enabled libvirtd.service >/dev/null 2>&1 && is_in_group libvirt && is_in_group kvm; then
+        echo "[Instalado]"
+    else
+        echo "[Pendiente]"
+    fi
+}
+status_discord() { is_flatpak_installed com.discordapp.Discord && echo "[Instalado]" || echo "[Pendiente]"; }
+status_dbeaver() { is_flatpak_installed io.dbeaver.DBeaverCommunity && echo "[Instalado]" || echo "[Pendiente]"; }
+status_postman() { is_flatpak_installed com.getpostman.Postman && echo "[Instalado]" || echo "[Pendiente]"; }
+status_obsidian() { is_flatpak_installed md.obsidian.Obsidian && echo "[Instalado]" || echo "[Pendiente]"; }
+status_gitkraken() { is_flatpak_installed com.axosoft.GitKraken && echo "[Instalado]" || echo "[Pendiente]"; }
+
+label_for_id() {
+    case "$1" in
+        fish)        echo "[Shell] Fish Shell (predeterminado)" ;;
+        vscode)      echo "[Editor/IA] VS Code" ;;
+        opencode)    echo "[Editor/IA] OpenCode (CLI)" ;;
+        antigravity) echo "[Editor/IA] Google Antigravity (CLI + enlace Desktop)" ;;
+        brave)       echo "[Navegador] Brave" ;;
+        edge)        echo "[Navegador] Microsoft Edge (Flatpak)" ;;
+        remmina)     echo "[Red/Remoto] Remmina (Flatpak)" ;;
+        fortinet)    echo "[Red/Remoto] Fortinet VPN + NetworkManager (requiere reinicio)" ;;
+        tigervnc)    echo "[Red/Remoto] TigerVNC Viewer (requiere reinicio)" ;;
+        git)         echo "[Dev/Contenedores] Git" ;;
+        gh)          echo "[Dev/Contenedores] GitHub CLI (gh)" ;;
+        docker)      echo "[Dev/Contenedores] Docker (activar socket + grupo)" ;;
+        psql)        echo "[Dev/Contenedores] PostgreSQL cliente (psql / libpq)" ;;
+        vagrant)     echo "[Dev/Contenedores] Vagrant + libvirt (requiere reinicio)" ;;
+        kvm)         echo "[Virtualización] KVM / libvirt (activar servicio + grupos)" ;;
+        discord)     echo "[Flatpak] Discord" ;;
+        dbeaver)     echo "[Flatpak] DBeaver Community" ;;
+        postman)     echo "[Flatpak] Postman" ;;
+        obsidian)    echo "[Flatpak] Obsidian" ;;
+        gitkraken)   echo "[Flatpak] GitKraken" ;;
+        *)           echo "$1" ;;
+    esac
+}
+
+requires_reboot() {
+    case "$1" in
+        fortinet|tigervnc|vagrant) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+run_gui() {
+    if ! command -v kdialog >/dev/null 2>&1; then
+        echo "ERROR: kdialog no está disponible." >&2
+        exit 1
+    fi
+
+    local raw_selection
+    raw_selection="$(kdialog \
+        --title "EdhersanOS — Apps útiles" \
+        --geometry 780x660 \
+        --checklist "Selecciona las herramientas opcionales que deseas instalar o activar (desmarcadas por defecto):" \
+        fish        "[Shell] Fish Shell (predeterminado) $(status_fish)" off \
+        vscode      "[Editor/IA] VS Code $(status_vscode)" off \
+        opencode    "[Editor/IA] OpenCode (CLI) $(status_opencode)" off \
+        antigravity "[Editor/IA] Google Antigravity (CLI + enlace Desktop) $(status_antigravity)" off \
+        brave       "[Navegador] Brave $(status_brave)" off \
+        edge        "[Navegador] Microsoft Edge (Flatpak) $(status_edge)" off \
+        remmina     "[Red/Remoto] Remmina (Flatpak) $(status_remmina)" off \
+        fortinet    "[Red/Remoto] Fortinet VPN (openfortivpn + NM) $(status_fortinet) [Reinicio]" off \
+        tigervnc    "[Red/Remoto] TigerVNC Viewer $(status_tigervnc) [Reinicio]" off \
+        git         "[Dev/Contenedores] Git $(status_git)" off \
+        gh          "[Dev/Contenedores] GitHub CLI (gh) $(status_gh)" off \
+        docker      "[Dev/Contenedores] Docker (habilitar socket y grupo) $(status_docker)" off \
+        psql        "[Dev/Contenedores] PostgreSQL cliente (psql / libpq) $(status_psql)" off \
+        vagrant     "[Dev/Contenedores] Vagrant + vagrant-libvirt $(status_vagrant) [Reinicio]" off \
+        kvm         "[Virtualización] KVM / libvirt (servicio y grupos) $(status_kvm)" off \
+        discord     "[Flatpak] Discord $(status_discord)" off \
+        dbeaver     "[Flatpak] DBeaver Community $(status_dbeaver)" off \
+        postman     "[Flatpak] Postman $(status_postman)" off \
+        obsidian    "[Flatpak] Obsidian $(status_obsidian)" off \
+        gitkraken   "[Flatpak] GitKraken $(status_gitkraken)" off \
+    )" || exit 0
+
+    raw_selection="${raw_selection//\"/}"
+    if [[ -z "${raw_selection// /}" ]]; then
+        exit 0
+    fi
+
+    read -r -a selected <<< "$raw_selection"
+
+    local summary=""
+    local need_reboot=false
+    local id
+    for id in "${selected[@]}"; do
+        summary+="  • $(label_for_id "$id")"$'\n'
+        if requires_reboot "$id"; then
+            need_reboot=true
+        fi
+    done
+
+    local reboot_note=""
+    if [[ "$need_reboot" == "true" ]]; then
+        reboot_note=$'\n\nAviso: Al menos una selección usa rpm-ostree y requerirá reiniciar el sistema para completarse.'
+    fi
+
+    kdialog \
+        --title "Confirmar instalación — EdhersanOS" \
+        --yesno "Se instalarán o configurarán los siguientes elementos:\n\n${summary}${reboot_note}\n\n¿Deseas continuar?" \
+        || exit 0
+
+    if command -v konsole >/dev/null 2>&1; then
+        exec konsole --title "EdhersanOS — Apps útiles" -e /usr/bin/edhersan-apps-utiles --run "${selected[@]}"
+    else
+        exec /usr/bin/edhersan-apps-utiles --run "${selected[@]}"
+    fi
+}
+
+run_install() {
+    local -a selected=("$@")
+    local -a flatpaks=()
+    local -a rpms=()
+    local -a successes=()
+    local -a failures=()
+
+    record_ok() { successes+=("$1"); echo "[OK] $1"; }
+    record_fail() { failures+=("$1"); echo "[ERROR] $1" >&2; }
+
+    echo "============================================================"
+    echo " EdhersanOS — Apps útiles (Instalación paso a paso)"
+    echo "============================================================"
+    echo ""
+
+    ensure_brew_env
+
+    # Recolectar Flatpaks y RPMs para agrupar transacciones
+    local do_fish=false do_opencode=false do_antigravity=false do_git=false
+    local do_gh=false do_docker=false do_psql=false do_kvm=false
+
+    local id
+    for id in "${selected[@]}"; do
+        case "$id" in
+            fish)        do_fish=true ;;
+            vscode)
+                if ! command -v code >/dev/null 2>&1; then
+                    flatpaks+=("com.visualstudio.code")
+                else
+                    record_ok "VS Code ya está preinstalado en el sistema."
+                fi
+                ;;
+            opencode)    do_opencode=true ;;
+            antigravity) do_antigravity=true ;;
+            brave)
+                if ! brave_installed; then
+                    flatpaks+=("com.brave.Browser")
+                else
+                    record_ok "Brave ya está instalado."
+                fi
+                ;;
+            edge)        flatpaks+=("com.microsoft.Edge") ;;
+            remmina)     flatpaks+=("org.remmina.Remmina") ;;
+            fortinet)    rpms+=("openfortivpn" "NetworkManager-fortisslvpn") ;;
+            tigervnc)    rpms+=("tigervnc") ;;
+            git)         do_git=true ;;
+            gh)          do_gh=true ;;
+            docker)      do_docker=true ;;
+            psql)        do_psql=true ;;
+            vagrant)     rpms+=("vagrant" "vagrant-libvirt") ;;
+            kvm)         do_kvm=true ;;
+            discord)     flatpaks+=("com.discordapp.Discord") ;;
+            dbeaver)     flatpaks+=("io.dbeaver.DBeaverCommunity") ;;
+            postman)     flatpaks+=("com.getpostman.Postman") ;;
+            obsidian)    flatpaks+=("md.obsidian.Obsidian") ;;
+            gitkraken)   flatpaks+=("com.axosoft.GitKraken") ;;
+        esac
+    done
+
+    echo "--- Fase 1: Herramientas y aplicaciones sin reinicio ---"
+
+    # Flatpaks
+    if [[ "${#flatpaks[@]}" -gt 0 ]]; then
+        echo ""
+        echo ">> Instalando Flatpaks desde Flathub: ${flatpaks[*]}"
+        if flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \
+            && flatpak install -y --noninteractive flathub "${flatpaks[@]}"; then
+            record_ok "Flatpaks instalados: ${flatpaks[*]}"
+        else
+            record_fail "Error instalando algunos Flatpaks: ${flatpaks[*]}"
+        fi
+    fi
+
+    # Git
+    if [[ "$do_git" == "true" ]]; then
+        echo ""
+        echo ">> Verificando Git..."
+        if command -v git >/dev/null 2>&1; then
+            record_ok "Git ya está preinstalado ($(git --version))."
+        elif command -v brew >/dev/null 2>&1 && brew install git; then
+            record_ok "Git instalado vía Homebrew."
+        else
+            record_fail "No se pudo instalar Git (Homebrew no disponible)."
+        fi
+    fi
+
+    # GitHub CLI
+    if [[ "$do_gh" == "true" ]]; then
+        echo ""
+        echo ">> Instalando GitHub CLI (gh) vía Homebrew..."
+        if command -v brew >/dev/null 2>&1 && brew install gh; then
+            record_ok "GitHub CLI (gh) instalado."
+        else
+            record_fail "No se pudo instalar GitHub CLI (brew no disponible o error)."
+        fi
+    fi
+
+    # OpenCode
+    if [[ "$do_opencode" == "true" ]]; then
+        echo ""
+        echo ">> Instalando OpenCode (v2) en espacio de usuario..."
+        if command -v brew >/dev/null 2>&1 && brew install anomalyco/tap/opencode-v2; then
+            record_ok "OpenCode instalado vía Homebrew."
+        elif curl -fsSL https://opencode.ai/v2/install | bash; then
+            record_ok "OpenCode instalado vía instalador oficial (~/.opencode/bin)."
+        else
+            record_fail "No se pudo instalar OpenCode."
+        fi
+    fi
+
+    # Google Antigravity
+    if [[ "$do_antigravity" == "true" ]]; then
+        echo ""
+        echo ">> Instalando Google Antigravity CLI (agy) en espacio de usuario..."
+        if curl -fsSL https://antigravity.google/cli/install.sh | bash; then
+            record_ok "Google Antigravity CLI (agy) instalado. App de escritorio (tar.gz oficial): https://antigravity.google/download"
+        else
+            record_fail "No se pudo instalar Google Antigravity CLI."
+        fi
+    fi
+
+    # PostgreSQL client (psql via libpq)
+    if [[ "$do_psql" == "true" ]]; then
+        echo ""
+        echo ">> Instalando cliente PostgreSQL (psql / libpq) vía Homebrew..."
+        if command -v brew >/dev/null 2>&1 && brew install libpq; then
+            local libpq_bin="/home/linuxbrew/.linuxbrew/opt/libpq/bin"
+            mkdir -p "$HOME/.config/fish/conf.d"
+            printf 'fish_add_path -g "%s"\n' "$libpq_bin" > "$HOME/.config/fish/conf.d/edhersanos-libpq.fish"
+            if [[ -f "$HOME/.bashrc" ]] && ! grep -q "$libpq_bin" "$HOME/.bashrc"; then
+                printf '\nexport PATH="%s:$PATH"\n' "$libpq_bin" >> "$HOME/.bashrc"
+            elif [[ ! -f "$HOME/.bashrc" ]]; then
+                printf 'export PATH="%s:$PATH"\n' "$libpq_bin" > "$HOME/.bashrc"
+            fi
+            record_ok "Cliente PostgreSQL (psql) instalado y añadido al PATH de Fish/Bash."
+        else
+            record_fail "No se pudo instalar libpq (psql) vía Homebrew."
+        fi
+    fi
+
+    # Fish default shell
+    if [[ "$do_fish" == "true" ]]; then
+        echo ""
+        echo ">> Configurando Fish como shell por defecto para ${USER}..."
+        if command -v fish >/dev/null 2>&1; then
+            if chsh -s /usr/bin/fish "$USER"; then
+                record_ok "Fish configurado como shell por defecto (aplica al abrir nueva sesión)."
+            else
+                record_fail "No se pudo cambiar el shell con chsh."
+            fi
+        else
+            record_fail "Fish no está instalado en /usr/bin/fish."
+        fi
+    fi
+
+    # Docker
+    if [[ "$do_docker" == "true" ]]; then
+        echo ""
+        echo ">> Activando Docker (docker.socket + grupo docker)..."
+        if command -v docker >/dev/null 2>&1 \
+            && sudo systemctl enable --now docker.socket \
+            && sudo usermod -aG docker "$USER"; then
+            record_ok "Docker activado y usuario añadido al grupo docker (cierra sesión para aplicar grupo)."
+        else
+            record_fail "Error activando Docker."
+        fi
+    fi
+
+    # KVM / libvirt
+    if [[ "$do_kvm" == "true" ]]; then
+        echo ""
+        echo ">> Activando KVM / libvirt (libvirtd.service + grupos libvirt, kvm)..."
+        if command -v libvirtd >/dev/null 2>&1 \
+            && sudo systemctl enable --now libvirtd.service \
+            && sudo usermod -aG libvirt,kvm "$USER"; then
+            record_ok "KVM / libvirt activado y usuario añadido a los grupos libvirt y kvm (cierra sesión para aplicar grupos)."
+        else
+            record_fail "Error activando KVM / libvirt."
+        fi
+    fi
+
+    # Fase 2: paquetes de sistema en una única transacción rpm-ostree
+    local ostree_ok=false
+    if [[ "${#rpms[@]}" -gt 0 ]]; then
+        echo ""
+        echo "--- Fase 2: Paquetes de sistema (única transacción rpm-ostree) ---"
+        echo ">> Ejecutando: sudo rpm-ostree install --idempotent ${rpms[*]}"
+        if sudo rpm-ostree install --idempotent "${rpms[@]}"; then
+            record_ok "rpm-ostree completado: ${rpms[*]} (requiere reinicio)"
+            ostree_ok=true
+        else
+            record_fail "Falló rpm-ostree install: ${rpms[*]}"
+        fi
+    fi
+
+    echo ""
+    echo "============================================================"
+    echo " Resumen de ejecución"
+    echo "============================================================"
+    echo "Éxitos (${#successes[@]}):"
+    for item in "${successes[@]}"; do echo "  ✓ $item"; done
+    if [[ "${#failures[@]}" -gt 0 ]]; then
+        echo "Errores (${#failures[@]}):"
+        for item in "${failures[@]}"; do echo "  ✗ $item"; done
+    fi
+    echo "============================================================"
+
+    if [[ "$ostree_ok" == "true" ]] && command -v kdialog >/dev/null 2>&1; then
+        if kdialog --title "Reinicio requerido — EdhersanOS" \
+            --yesno "Los paquetes de sistema (${rpms[*]}) ya están preparados con rpm-ostree.\n\n¿Deseas reiniciar ahora para activarlos?"; then
+            systemctl reboot
+        fi
+    fi
+
+    echo ""
+    read -rp "Presiona Enter para cerrar esta ventana..." _
+}
+
+if [[ "${1:-}" == "--run" ]]; then
+    shift
+    run_install "$@"
+else
+    run_gui
+fi
