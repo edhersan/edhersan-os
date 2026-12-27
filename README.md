@@ -49,26 +49,6 @@ Diseñado como entorno diario con identidad visual propia estilo JRPG 16-bit osc
 
 ---
 
-## Build y validación local
-
-Este repositorio se compila y valida localmente con **Podman** (ver [AGENTS.md](AGENTS.md)):
-
-```bash
-# 1. Compilar la imagen OCI local
-podman build --tag localhost/edhersan-os:local .
-
-# 2. Validar con bootc container lint (0 warnings)
-podman run --rm localhost/edhersan-os:local bootc container lint
-
-# 3. Generar overlay updates.img para Anaconda (progreso en vivo + tema oscuro)
-./scripts/build-anaconda-updates.sh
-
-# 4. Inyectar updates.img en output/bootiso/install.iso (tras generar la ISO con bootc-image-builder)
-./scripts/patch-iso-updates.sh
-```
-
----
-
 ## Créditos
 
 Construido sobre el trabajo de:
