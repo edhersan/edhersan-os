@@ -11,7 +11,7 @@ Diseñado como entorno diario con identidad visual propia estilo JRPG 16-bit osc
 ### 💻 Programación y desarrollo
 - Entorno **Aurora DX** con contenedores, `podman` y soporte NVIDIA Open preconfigurado.
 - Terminal moderna por defecto con **Fish**, **Starship**, **Fastfetch** (con avatar del sistema), **tmux** y **JetBrainsMono Nerd Font**.
-- Gestión de utilidades CLI mediante **Homebrew** (`/usr/share/edhersanos/Brewfile`) y herramientas GUI como **DBeaver Community** y **Remmina** (vía `ujust setup-edhersan`).
+- Gestión de utilidades CLI mediante **Homebrew** (`/usr/share/edhersanos/Brewfile`) y herramientas GUI opcionales desde el instalador **Apps útiles** (`VS Code`, `OpenCode`, `Google Antigravity`, `GitHub CLI`, `Docker`, `psql`, `Vagrant`, `KVM/libvirt`, `DBeaver`, `Postman`, `GitKraken`, `Remmina`, `Fortinet VPN`, `TigerVNC`).
 - Navegador **Brave** preinstalado de forma inmutable (`/usr/lib/opt/brave.com`).
 
 ### 📚 Estudio y productividad
@@ -23,7 +23,7 @@ Diseñado como entorno diario con identidad visual propia estilo JRPG 16-bit osc
 ### 🎮 Gaming
 - Paquetes nativos para juego en Wayland: **GameMode**, **Gamescope** y **MangoHud**.
 - Drivers **NVIDIA Open** integrados desde la base `aurora-dx-nvidia-open:stable`.
-- Aprovisionamiento rápido de **Steam**, **Lutris**, **ProtonUp-Qt**, **Flatseal** y **Discord** mediante `ujust setup-edhersan`.
+- Aprovisionamiento opcional desde el instalador gráfico **Apps Gaming**: launchers (**Steam**, **Lutris**, **Heroic Games Launcher**, **Bottles**), **ProtonUp-Qt**, **Protontricks**, **MangoHud** (Flatpak), emuladores (**RetroArch**, **PPSSPP**, **DuckStation**, **PCSX2**, **Dolphin**, **RPCS3**), **OBS Studio**, **EasyEffects**, **AntiMicroX** y reglas udev de mandos.
 
 ---
 
@@ -36,10 +36,21 @@ Diseñado como entorno diario con identidad visual propia estilo JRPG 16-bit osc
 
 ---
 
+## Instaladores gráficos opcionales
+
+EdhersanOS incluye dos lanzadores nativos en el menú de aplicaciones (basados en `kdialog` + `konsole`) con todo **100% opcional y desmarcado por defecto**, para mantener el sistema base limpio:
+
+- **Apps útiles** (`ujust apps-utiles`): shell (`Fish`), editores e IA (`VS Code`, `OpenCode`, `Google Antigravity`), navegadores (`Brave`, `Microsoft Edge`), red y escritorio remoto (`Remmina`, `Fortinet VPN`, `TigerVNC`), desarrollo y contenedores (`Git`, `gh`, `Docker`, `psql`, `Vagrant`, `KVM/libvirt`), y apps gráficas (`Discord`, `DBeaver`, `Postman`, `Obsidian`, `GitKraken`).
+- **Apps Gaming** (`ujust apps-gaming`): launchers (`Steam`, `Lutris`, `Heroic`, `Bottles`), Proton y rendimiento (`ProtonUp-Qt`, `Protontricks`, `MangoHud` Flatpak, `GameMode`), emulación (`RetroArch`, `PPSSPP`, `DuckStation`, `PCSX2`, `Dolphin`, `RPCS3`), streaming/audio (`OBS Studio`, `EasyEffects`) y mandos (`AntiMicroX`, reglas udev).
+
+---
+
 ## Recetas `ujust` incluidas
 
 | Comando | Descripción |
 | --- | --- |
+| `ujust apps-utiles` | Abre el instalador gráfico opcional de herramientas para desarrollo, red y productividad |
+| `ujust apps-gaming` | Abre el instalador gráfico opcional de launchers, Proton, emuladores y extras gaming |
 | `ujust setup-edhersan` | Instala utilidades CLI (Homebrew), Bazaar y apps de estudio/gaming desde Flathub, y aplica el tema |
 | `ujust apply-edhersan-theme` | Aplica la identidad visual (Fish, Starship, Fastfetch, Konsole, avatar, Look & Feel y wallpaper) |
 | `ujust apply-edhersan-grub` | Instala el tema GRUB de EdhersanOS y habilita detección multiboot (`os-prober`) |
