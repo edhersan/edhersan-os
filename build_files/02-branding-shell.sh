@@ -20,11 +20,18 @@ set_os_release_key() {
     fi
 }
 
-set_os_release_key PRETTY_NAME '"EdhersanOS (Aurora DX)"'
 set_os_release_key NAME '"EdhersanOS"'
+set_os_release_key PRETTY_NAME '"EdhersanOS"'
 set_os_release_key ID 'edhersanos'
-set_os_release_key ID_LIKE '"aurora fedora"'
+set_os_release_key ID_LIKE '"fedora"'
+set_os_release_key VARIANT '"EdhersanOS"'
+set_os_release_key VARIANT_ID '"edhersanos"'
+set_os_release_key DEFAULT_HOSTNAME '"edhersanos"'
 set_os_release_key LOGO 'edhersanos'
+set_os_release_key HOME_URL '"https://github.com/edhersan/edhersan-os"'
+set_os_release_key DOCUMENTATION_URL '"https://github.com/edhersan/edhersan-os"'
+set_os_release_key SUPPORT_URL '"https://github.com/edhersan/edhersan-os/issues"'
+set_os_release_key BUG_REPORT_URL '"https://github.com/edhersan/edhersan-os/issues"'
 
 # Refresh hicolor icon cache so the EdhersanOS logo is indexed
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then

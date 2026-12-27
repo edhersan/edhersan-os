@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=EdhersanOS
+Description=EdhersanOS DEV-WORLD boot splash theme
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/edhersanos
+ScriptFile=/usr/share/plymouth/themes/edhersanos/edhersanos.script

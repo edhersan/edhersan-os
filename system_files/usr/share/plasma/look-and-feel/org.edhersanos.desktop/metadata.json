@@ -1,0 +1,23 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "edhersan@users.noreply.github.com",
+                "Name": "EdhersanOS"
+            }
+        ],
+        "Category": "",
+        "Description": "EdhersanOS DEV-WORLD Dark Theme",
+        "Id": "org.edhersanos.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "EdhersanOS",
+        "ServiceTypes": [
+            "Plasma/LookAndFeel"
+        ],
+        "Version": "1.0",
+        "Website": "https://github.com/edhersan/edhersan-os"
+    },
+    "X-KDE-ParentApp": "",
+    "X-Plasma-MainScript": "defaults"
+}

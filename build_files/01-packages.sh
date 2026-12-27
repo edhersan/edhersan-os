@@ -8,7 +8,8 @@ dnf5 install -y \
     gamescope \
     mangohud \
     fastfetch \
-    tmux
+    tmux \
+    plymouth-plugin-script
 
 # Brave Browser official repository and GPG key
 curl -fsSL https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo -o /etc/yum.repos.d/brave-browser.repo

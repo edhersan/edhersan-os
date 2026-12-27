@@ -1,0 +1,5 @@
+[General]
+Name=EdhersanOS
+LogoPath=/usr/share/edhersanos/logo.png
+Website=https://github.com/edhersan/edhersan-os
+Variant=DEV-WORLD Edition

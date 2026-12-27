@@ -1,0 +1,41 @@
+# EdhersanOS GRUB2 Theme
+# Palette: Background #111622, Text #F2F4F8, Selected #B52B50, Accent #A3C6E8
+
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#111622"
+terminal-font: "Fixed Regular 13"
+terminal-left: "5%"
+terminal-top: "30%"
+terminal-width: "50%"
+terminal-height: "55%"
+terminal-border: "0"
+
++ boot_menu {
+    left = 5%
+    top = 30%
+    width = 50%
+    height = 55%
+    item_color = "#F2F4F8"
+    selected_item_color = "#B52B50"
+    item_height = 36
+    item_spacing = 10
+    item_padding = 8
+    icon_width = 0
+    icon_height = 0
+    item_icon_space = 0
+    scrollbar = true
+    scrollbar_width = 6
+    scrollbar_thumb = ""
+}
+
++ label {
+    id = "__timeout__"
+    left = 5%
+    top = 87%
+    width = 50%
+    height = 24
+    align = "left"
+    color = "#A3C6E8"
+    text = "Booting selected entry in %d s..."
+}

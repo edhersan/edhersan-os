@@ -1,4 +1,6 @@
 if status is-interactive
+    set -g fish_greeting
+
     if test -x /home/linuxbrew/.linuxbrew/bin/brew
         eval (/home/linuxbrew/.linuxbrew/bin/brew shellenv)
     end

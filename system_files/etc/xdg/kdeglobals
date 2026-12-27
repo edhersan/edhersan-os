@@ -1,0 +1,9 @@
+[KDE]
+LookAndFeelPackage=org.edhersanos.desktop
+ColorScheme=EdhersanOS
+widgetStyle=Breeze
+SingleClick=false
+
+[General]
+ColorScheme=EdhersanOS
+fixed=JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
