@@ -70,7 +70,7 @@ apply-edhersan-theme:
 
     if [[ -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" ]]; then
         if command -v plasma-apply-lookandfeel >/dev/null 2>&1; then
-            plasma-apply-lookandfeel -a org.edhersanos.desktop || true
+            plasma-apply-lookandfeel -a org.edhersanos.desktop --resetLayout || true
         fi
         if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
             plasma-apply-colorscheme EdhersanOS || true
