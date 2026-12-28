@@ -1,5 +1,5 @@
 [kdeglobals][KDE]
-widgetStyle=Breeze
+widgetStyle=Darkly
 
 [kdeglobals][General]
 ColorScheme=EdhersanOS
@@ -20,7 +20,7 @@ LayoutName=org.kde.breeze.desktop
 LayoutName=org.kde.breeze.desktop
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
+library=org.kde.darkly
 
 [Wallpaper]
 Image=EdhersanOS

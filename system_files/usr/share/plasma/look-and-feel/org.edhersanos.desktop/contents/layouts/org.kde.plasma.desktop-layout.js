@@ -1,6 +1,12 @@
-// EdhersanOS Official KDE Plasma 6 Desktop Layout
-// Top bar: fixed full-width panel (Kickoff + spacer + System Tray + Digital Clock)
-// Bottom dock: floating centered auto-hide Icons-Only Task Manager
+// EdhersanOS Official KDE Plasma 6 Liquid Glass Desktop Layout
+// Top Bar: floating translucent island with Andromeda Launcher, Global Menu,
+//          compact clock, system tray, Plasma Control Centre, and Panel Colorizer.
+// Bottom Dock: floating centered dodge-windows dock with native launchers & trash.
+
+function hasWidget(widgetId) {
+    return typeof knownWidgetTypes !== "undefined" &&
+        knownWidgetTypes.indexOf(widgetId) !== -1;
+}
 
 // Remove all existing panels to avoid duplicating the default Plasma panel
 const existingPanels = panels();
@@ -8,23 +14,37 @@ for (let i = existingPanels.length - 1; i >= 0; --i) {
     existingPanels[i].remove();
 }
 
-// 1. Top Bar (full width, fixed)
+const launcherId = hasWidget("AndromedaLauncher")
+    ? "AndromedaLauncher"
+    : "org.kde.plasma.kickoff";
+
+const controlCenterId = hasWidget("org.cesar.plasmacontrolcenter")
+    ? "org.cesar.plasmacontrolcenter"
+    : (hasWidget("KdeControlStation")
+        ? "KdeControlStation"
+        : "org.edhersanos.controlcenter");
+
+// 1. Top Bar (Liquid Glass, floating, compact)
 const topPanel = new Panel("org.kde.panel");
 topPanel.location = "top";
 topPanel.height = 30;
-topPanel.floating = false;
+topPanel.floating = true;
 topPanel.hiding = "none";
 topPanel.lengthMode = "fill";
 
-const kickoff = topPanel.addWidget("org.kde.plasma.kickoff");
-kickoff.currentConfigGroup = ["General"];
-kickoff.writeConfig("icon", "edhersanos");
-kickoff.writeConfig("menuLabel", "");
-kickoff.reloadConfig();
+const topLauncher = topPanel.addWidget(launcherId);
+topLauncher.currentConfigGroup = ["General"];
+topLauncher.writeConfig("icon", "edhersanos");
+topLauncher.writeConfig("menuLabel", "");
+topLauncher.writeConfig("useCustomButtonImage", true);
+topLauncher.writeConfig("customButtonImage", "edhersanos");
+topLauncher.reloadConfig();
+
+if (hasWidget("org.kde.plasma.appmenu")) {
+    topPanel.addWidget("org.kde.plasma.appmenu");
+}
 
 topPanel.addWidget("org.kde.plasma.panelspacer");
-
-topPanel.addWidget("org.kde.plasma.systemtray");
 
 const clock = topPanel.addWidget("org.kde.plasma.digitalclock");
 clock.currentConfigGroup = ["Appearance"];
@@ -32,24 +52,81 @@ clock.writeConfig("showDate", true);
 clock.writeConfig("dateDisplayFormat", "BesideTime");
 clock.reloadConfig();
 
-// 2. Bottom Dock (floating, centered, auto-hide)
+topPanel.addWidget("org.kde.plasma.systemtray");
+
+const controlCenter = topPanel.addWidget(controlCenterId);
+if (controlCenterId === "KdeControlStation") {
+    controlCenter.currentConfigGroup = ["General"];
+    controlCenter.writeConfig("showInstallers", false);
+    controlCenter.writeConfig("showMediaControls", true);
+    controlCenter.writeConfig("showPowerOptions", true);
+    controlCenter.reloadConfig();
+} else if (controlCenterId === "org.edhersanos.controlcenter") {
+    controlCenter.currentConfigGroup = ["General"];
+    controlCenter.writeConfig("showMediaControls", true);
+    controlCenter.writeConfig("showPowerShortcuts", true);
+    controlCenter.reloadConfig();
+}
+
+if (hasWidget("luisbocanegra.panel.colorizer")) {
+    const topColorizer = topPanel.addWidget("luisbocanegra.panel.colorizer");
+    topColorizer.currentConfigGroup = ["General"];
+    topColorizer.writeConfig("isEnabled", true);
+    topColorizer.writeConfig("hideWidget", true);
+    topColorizer.writeConfig(
+        "lastPreset",
+        "/usr/share/edhersanos/panel-colorizer/edhersanos-liquid-glass-top.json"
+    );
+    topColorizer.reloadConfig();
+}
+
+// 2. Bottom Dock (floating, centered, dodge windows)
 const dock = new Panel("org.kde.panel");
 dock.location = "bottom";
-dock.height = 54;
+dock.height = 56;
 dock.floating = true;
 dock.alignment = "center";
 dock.lengthMode = "fit";
-dock.hiding = "autohide";
+dock.hiding = "dodgewindows";
+
+const dockLauncher = dock.addWidget(launcherId);
+dockLauncher.currentConfigGroup = ["General"];
+dockLauncher.writeConfig("icon", "edhersanos");
+dockLauncher.writeConfig("menuLabel", "");
+dockLauncher.writeConfig("useCustomButtonImage", true);
+dockLauncher.writeConfig("customButtonImage", "edhersanos");
+dockLauncher.reloadConfig();
 
 const iconTasks = dock.addWidget("org.kde.plasma.icontasks");
 iconTasks.currentConfigGroup = ["General"];
 iconTasks.writeConfig("groupingStrategy", 0);
 iconTasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
-    "applications:io.github.kolunmi.Bazaar.desktop",
-    "applications:brave-browser.desktop"
+    "applications:brave-browser.desktop",
+    "applications:org.kde.konsole.desktop",
+    "applications:com.visualstudio.code.desktop",
+    "applications:com.discordapp.Discord.desktop",
+    "applications:com.valvesoftware.Steam.desktop",
+    "applications:edhersanos-apps-utiles.desktop",
+    "applications:systemsettings.desktop"
 ]);
 iconTasks.reloadConfig();
+
+if (hasWidget("org.kde.plasma.trash")) {
+    dock.addWidget("org.kde.plasma.trash");
+}
+
+if (hasWidget("luisbocanegra.panel.colorizer")) {
+    const dockColorizer = dock.addWidget("luisbocanegra.panel.colorizer");
+    dockColorizer.currentConfigGroup = ["General"];
+    dockColorizer.writeConfig("isEnabled", true);
+    dockColorizer.writeConfig("hideWidget", true);
+    dockColorizer.writeConfig(
+        "lastPreset",
+        "/usr/share/edhersanos/panel-colorizer/edhersanos-liquid-glass-dock.json"
+    );
+    dockColorizer.reloadConfig();
+}
 
 // 3. Apply EdhersanOS wallpaper to all desktops/screens
 const allDesktops = desktops();

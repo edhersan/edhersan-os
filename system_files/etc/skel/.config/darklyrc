@@ -1,0 +1,10 @@
+[Style]
+CornerRadius=14
+WindowOpacity=88
+MenuOpacity=84
+DolphinSidebarOpacity=78
+TransparentDolphinView=true
+TabBarDrawCenteredTabs=true
+ScrollBarTransient=true
+ShadowSize=ShadowLarge
+ShadowStrength=180

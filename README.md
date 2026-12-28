@@ -62,18 +62,22 @@ Para validar sin compilar:
 
 ## Identidad visual y personalización
 
-- **Global Theme de KDE Plasma 6** (`org.edhersanos.desktop`): paleta oscura personalizada, `KSplash`, pantalla de bloqueo y layout oficial (barra superior + dock flotante centrado).
+- **Global Theme de KDE Plasma 6** (`org.edhersanos.desktop`): estética **Liquid Glass** con **Darkly** (estilo/decoración de ventanas), **kwin-effects-glass** (desenfoque alto, refracción y esquinas de 14px), **Panel Colorizer** (islas de cristal), paleta `EdhersanOS.colors`, `KSplash` y pantalla de bloqueo.
+- **Barra Superior flotante:** isotipo EdhersanOS + **Andromeda Launcher**, Menú Global, reloj compacto, bandeja del sistema y **Plasma Control Centre** (Wi-Fi, Bluetooth, Luz nocturna, No molestar, volumen, brillo, control multimedia, botón único *EdhersanOS Preferences* y atajos de energía/bloqueo).
+- **Dock Inferior flotante:** centrado con esquiva inteligente de ventanas (`dodgewindows`), Andromeda, Dolphin, Brave, Konsole, VS Code, Discord, Steam, App Manager, Preferencias y Papelera.
 - **Login (SDDM y `plasmalogin`)**, **Plymouth** (animación de arranque) y tema **GRUB2** (`/boot/grub2/themes/edhersanos/`).
 - **Branding limpio:** `/usr/lib/os-release` (`NAME="EdhersanOS"`, `VERSION_CODENAME="Dreamland"`, `ID=edhersanos`), Centro de Información de KDE (`kcm-about-distrorc`) y `plasma-welcome`.
 
 ---
 
-## Instaladores gráficos opcionales
+## App Manager en PyQt6 (Liquid Glass)
 
-Lanzadores nativos en el menú de aplicaciones (basados en `kdialog` + `konsole`) con todo **100% opcional y desmarcado por defecto**. En Fedora mutable, todos los paquetes RPM se instalan al instante vía `sudo dnf5 install -y` **sin requerir reinicio**:
+Los antiguos scripts `kdialog` fueron reemplazados por el gestor unificado **`/usr/bin/edhersan-app-manager`** (Python 3 + PyQt6) con ventana translúcida Liquid Glass, búsqueda dinámica, iconos SVG a color en `/usr/share/edhersanos/icons/catalog/`, etiquetas de gestor (`Flatpak` / `DNF` / `Brew` / `CLI`) y badges de estado (`[Instalado]` / `[Pendiente]`). En Fedora mutable, todos los paquetes RPM se instalan al instante vía `sudo dnf5 install -y` **sin requerir reinicio**:
 
-- **Apps útiles** (`edhersan apps-utiles`): shell (`Fish`), editores e IA (`VS Code`, `OpenCode`, `Google Antigravity`), navegadores (`Brave`, `Microsoft Edge`), red y escritorio remoto (`Remmina`, `Fortinet VPN`, `TigerVNC`), desarrollo y contenedores (`Git`, `gh`, `Docker`, `psql`, `Vagrant`, `KVM/libvirt`), y apps gráficas (`Discord`, `DBeaver`, `Postman`, `Obsidian`, `GitKraken`).
-- **Apps Gaming** (`edhersan apps-gaming`): launchers (`Steam`, `Lutris`, `Heroic`, `Bottles`), Proton y rendimiento (`ProtonUp-Qt`, `Protontricks`, `MangoHud`, `GameMode`), emulación (`RetroArch`, `PPSSPP`, `DuckStation`, `PCSX2`, `Dolphin`, `RPCS3`), streaming/audio (`OBS Studio`, `EasyEffects`) y mandos (`AntiMicroX`, `game-devices-udev`).
+- **Apps útiles** (`edhersan apps-utiles`): Brave Browser, Microsoft Edge, VS Code, OpenCode, Google Antigravity, Fish Shell, Git, GitHub CLI (`gh`), Docker, `psql`, Vagrant + libvirt, KVM/libvirt, VirtualBox, Fortinet VPN, TigerVNC, Remmina, Discord, DBeaver, Postman, Obsidian y GitKraken.
+- **Apps Gaming** (`edhersan apps-gaming`): Steam, Heroic Games Launcher, Lutris, Bottles, ProtonUp-Qt, Protontricks, MangoHud, GameMode, OBS Studio, Discord (Gaming), EasyEffects, RetroArch, PPSSPP, DuckStation, PCSX2, Dolphin, RPCS3, AntiMicroX y Steam Devices (`game-devices-udev`).
+
+Los comandos heredados `/usr/bin/edhersan-apps-utiles` y `/usr/bin/edhersan-apps-gaming` funcionan como wrappers hacia `edhersan-app-manager --tab utiles` y `--tab gaming`.
 
 ---
 
@@ -84,9 +88,10 @@ Wrapper ligero sobre `just` que lee `/usr/share/edhersanos/justfile`:
 | Comando | Descripción |
 | --- | --- |
 | `edhersan` | Lista todas las recetas disponibles |
-| `edhersan apps-utiles` | Abre el instalador gráfico opcional de desarrollo, red y productividad |
-| `edhersan apps-gaming` | Abre el instalador gráfico opcional de launchers, Proton, emuladores y extras gaming |
-| `edhersan apply-theme` | Aplica la identidad visual (Fish, Starship, Fastfetch, Konsole, avatar, Look & Feel y wallpaper) |
+| `edhersan apps-utiles` | Abre el App Manager Liquid Glass (PyQt6) en la pestaña **Apps útiles** |
+| `edhersan apps-gaming` | Abre el App Manager Liquid Glass (PyQt6) en la pestaña **Apps Gaming** |
+| `edhersan rebuild-ui` | Clona, compila e instala Darkly, `kwin-effects-glass`, Plasma Control Centre, Andromeda y Panel Colorizer |
+| `edhersan apply-theme` | Aplica la identidad visual (Darkly, KWin Liquid Glass, Fish, Starship, Fastfetch, Konsole, avatar, Look & Feel y wallpaper) |
 | `edhersan update-multiboot` | Instala/actualiza el tema GRUB y re-escanea Windows y otras distros Linux (`os-prober`) |
 | `edhersan fix-dualboot-clock [local\|utc]` | Sincroniza el reloj RTC para dual-boot con Windows (`local` por defecto) o revierte a `utc` |
 | `edhersan install-nvidia [open\|proprietary]` | Instala drivers NVIDIA desde RPM Fusion Nonfree (`open` por defecto) |

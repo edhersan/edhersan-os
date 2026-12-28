@@ -1,0 +1,1767 @@
+#!/usr/bin/env python3
+"""EdhersanOS (Dreamland) — Liquid Glass App Manager (Python 3 + PyQt6).
+
+Unified optional package manager replacing the legacy kdialog scripts
+(edhersan-apps-utiles and edhersan-apps-gaming). Supports three modes:
+
+  - GUI mode (default):
+        edhersan-app-manager [--tab utiles|gaming]
+  - Terminal installer mode (invoked inside Konsole):
+        edhersan-app-manager --run <app_id> [<app_id> ...]
+  - Headless catalog listing:
+        edhersan-app-manager --list
+"""
+
+import argparse
+from dataclasses import dataclass
+import os
+from pathlib import Path
+import pwd
+import shutil
+import subprocess
+import sys
+from typing import Dict, List, Optional, Tuple
+
+
+SYSTEM_ICON_DIR = Path("/usr/share/edhersanos/icons/catalog")
+SYSTEM_LOGO_PATH = Path("/usr/share/edhersanos/logo.png")
+LOCAL_ICON_DIR = (
+    Path(__file__).resolve().parent.parent
+    / "share" / "edhersanos" / "icons" / "catalog"
+)
+LOCAL_LOGO_PATH = (
+    Path(__file__).resolve().parent.parent
+    / "share" / "edhersanos" / "logo.png"
+)
+BREW_BIN = Path("/home/linuxbrew/.linuxbrew/bin/brew")
+LIBPQ_BIN = Path("/home/linuxbrew/.linuxbrew/opt/libpq/bin")
+
+
+@dataclass(frozen=True)
+class AppEntry:
+    """Catalog entry describing a single optional EdhersanOS application."""
+
+    app_id: str
+    tab: str
+    name: str
+    description: str
+    category: str
+    manager: str
+    icon: str
+    flatpak_id: Optional[str] = None
+    rpm_packages: Tuple[str, ...] = ()
+    brew_formula: Optional[str] = None
+    games_dir_override: bool = False
+
+
+APP_CATALOG: List[AppEntry] = [
+    # ------------------------------------------------------------------
+    # Apps útiles (21)
+    # ------------------------------------------------------------------
+    AppEntry(
+        app_id="brave",
+        tab="utiles",
+        name="Brave Browser",
+        description="Navegador rápido centrado en privacidad.",
+        category="Navegador",
+        manager="Flatpak",
+        icon="brave.svg",
+        flatpak_id="com.brave.Browser",
+    ),
+    AppEntry(
+        app_id="edge",
+        tab="utiles",
+        name="Microsoft Edge",
+        description="Navegador Chromium con perfiles y apps web.",
+        category="Navegador",
+        manager="Flatpak",
+        icon="edge.svg",
+        flatpak_id="com.microsoft.Edge",
+    ),
+    AppEntry(
+        app_id="vscode",
+        tab="utiles",
+        name="Visual Studio Code",
+        description="Editor de código extensible para desarrollo.",
+        category="Editor/IA",
+        manager="Flatpak",
+        icon="vscode.svg",
+        flatpak_id="com.visualstudio.code",
+    ),
+    AppEntry(
+        app_id="opencode",
+        tab="utiles",
+        name="OpenCode",
+        description="Asistente de programación CLI en espacio de usuario.",
+        category="Editor/IA",
+        manager="Brew",
+        icon="opencode.svg",
+        brew_formula="anomalyco/tap/opencode-v2",
+    ),
+    AppEntry(
+        app_id="antigravity",
+        tab="utiles",
+        name="Google Antigravity",
+        description="CLI agy para flujos asistidos por IA.",
+        category="Editor/IA",
+        manager="CLI",
+        icon="antigravity.svg",
+    ),
+    AppEntry(
+        app_id="fish",
+        tab="utiles",
+        name="Fish Shell",
+        description="Establece Fish como shell predeterminado del usuario.",
+        category="Shell",
+        manager="DNF",
+        icon="fish.svg",
+        rpm_packages=("fish",),
+    ),
+    AppEntry(
+        app_id="git",
+        tab="utiles",
+        name="Git",
+        description="Sistema de control de versiones distribuido.",
+        category="Dev/Contenedores",
+        manager="DNF",
+        icon="git.svg",
+        rpm_packages=("git",),
+    ),
+    AppEntry(
+        app_id="gh",
+        tab="utiles",
+        name="GitHub CLI",
+        description="Herramienta oficial gh para repositorios y PRs.",
+        category="Dev/Contenedores",
+        manager="Brew",
+        icon="gh.svg",
+        brew_formula="gh",
+    ),
+    AppEntry(
+        app_id="docker",
+        tab="utiles",
+        name="Docker",
+        description="Habilita docker.socket y añade el usuario al grupo.",
+        category="Dev/Contenedores",
+        manager="DNF",
+        icon="docker.svg",
+        rpm_packages=("moby-engine",),
+    ),
+    AppEntry(
+        app_id="psql",
+        tab="utiles",
+        name="PostgreSQL CLI (psql)",
+        description="Cliente libpq/psql añadido al PATH de Fish y Bash.",
+        category="Dev/Contenedores",
+        manager="Brew",
+        icon="psql.svg",
+        brew_formula="libpq",
+    ),
+    AppEntry(
+        app_id="vagrant",
+        tab="utiles",
+        name="Vagrant + libvirt",
+        description="Entornos reproducibles de desarrollo virtualizados.",
+        category="Virtualización",
+        manager="DNF",
+        icon="vagrant.svg",
+        rpm_packages=("vagrant", "vagrant-libvirt"),
+    ),
+    AppEntry(
+        app_id="kvm",
+        tab="utiles",
+        name="KVM / libvirt",
+        description="Virtualización nativa con QEMU, libvirt y virt-manager.",
+        category="Virtualización",
+        manager="DNF",
+        icon="kvm.svg",
+        rpm_packages=("qemu-kvm", "libvirt", "virt-install", "virt-manager"),
+    ),
+    AppEntry(
+        app_id="virtualbox",
+        tab="utiles",
+        name="VirtualBox",
+        description="Hipervisor multiplataforma (requiere RPM Fusion).",
+        category="Virtualización",
+        manager="DNF",
+        icon="virtualbox.svg",
+        rpm_packages=("VirtualBox",),
+    ),
+    AppEntry(
+        app_id="fortinet",
+        tab="utiles",
+        name="Fortinet VPN",
+        description="Cliente openfortivpn con integración NetworkManager.",
+        category="Red/Remoto",
+        manager="DNF",
+        icon="fortinet.svg",
+        rpm_packages=("openfortivpn", "NetworkManager-fortisslvpn"),
+    ),
+    AppEntry(
+        app_id="tigervnc",
+        tab="utiles",
+        name="TigerVNC Viewer",
+        description="Cliente VNC ligero para escritorio remoto.",
+        category="Red/Remoto",
+        manager="DNF",
+        icon="tigervnc.svg",
+        rpm_packages=("tigervnc",),
+    ),
+    AppEntry(
+        app_id="remmina",
+        tab="utiles",
+        name="Remmina",
+        description="Cliente RDP, VNC y SSH para sesiones remotas.",
+        category="Red/Remoto",
+        manager="Flatpak",
+        icon="remmina.svg",
+        flatpak_id="org.remmina.Remmina",
+    ),
+    AppEntry(
+        app_id="discord",
+        tab="utiles",
+        name="Discord",
+        description="Comunicación por voz, video y servidores de equipo.",
+        category="Productividad",
+        manager="Flatpak",
+        icon="discord.svg",
+        flatpak_id="com.discordapp.Discord",
+    ),
+    AppEntry(
+        app_id="dbeaver",
+        tab="utiles",
+        name="DBeaver Community",
+        description="Cliente universal para bases de datos SQL.",
+        category="Productividad",
+        manager="Flatpak",
+        icon="dbeaver.svg",
+        flatpak_id="io.dbeaver.DBeaverCommunity",
+    ),
+    AppEntry(
+        app_id="postman",
+        tab="utiles",
+        name="Postman",
+        description="Pruebas, colecciones y documentación de APIs.",
+        category="Productividad",
+        manager="Flatpak",
+        icon="postman.svg",
+        flatpak_id="com.getpostman.Postman",
+    ),
+    AppEntry(
+        app_id="obsidian",
+        tab="utiles",
+        name="Obsidian",
+        description="Notas en Markdown y base de conocimiento local.",
+        category="Productividad",
+        manager="Flatpak",
+        icon="obsidian.svg",
+        flatpak_id="md.obsidian.Obsidian",
+    ),
+    AppEntry(
+        app_id="gitkraken",
+        tab="utiles",
+        name="GitKraken",
+        description="Interfaz gráfica visual para flujos Git.",
+        category="Productividad",
+        manager="Flatpak",
+        icon="gitkraken.svg",
+        flatpak_id="com.axosoft.GitKraken",
+    ),
+    # ------------------------------------------------------------------
+    # Apps Gaming (19)
+    # ------------------------------------------------------------------
+    AppEntry(
+        app_id="steam",
+        tab="gaming",
+        name="Steam",
+        description="Launcher principal con acceso a ~/Games.",
+        category="Launcher",
+        manager="Flatpak",
+        icon="steam.svg",
+        flatpak_id="com.valvesoftware.Steam",
+        games_dir_override=True,
+    ),
+    AppEntry(
+        app_id="heroic",
+        tab="gaming",
+        name="Heroic Games Launcher",
+        description="Epic, GOG y Amazon Games con acceso a ~/Games.",
+        category="Launcher",
+        manager="Flatpak",
+        icon="heroic.svg",
+        flatpak_id="com.heroicgameslauncher.hgl",
+        games_dir_override=True,
+    ),
+    AppEntry(
+        app_id="lutris",
+        tab="gaming",
+        name="Lutris",
+        description="Gestión unificada de juegos con acceso a ~/Games.",
+        category="Launcher",
+        manager="Flatpak",
+        icon="lutris.svg",
+        flatpak_id="net.lutris.Lutris",
+        games_dir_override=True,
+    ),
+    AppEntry(
+        app_id="bottles",
+        tab="gaming",
+        name="Bottles",
+        description="Entornos Wine/Proton aislados y fáciles de gestionar.",
+        category="Launcher",
+        manager="Flatpak",
+        icon="bottles.svg",
+        flatpak_id="com.usebottles.bottles",
+    ),
+    AppEntry(
+        app_id="protonup",
+        tab="gaming",
+        name="ProtonUp-Qt",
+        description="Gestor de versiones GE-Proton y Wine-GE.",
+        category="Proton/Rendimiento",
+        manager="Flatpak",
+        icon="protonup.svg",
+        flatpak_id="net.davidotek.pupgui2",
+    ),
+    AppEntry(
+        app_id="protontricks",
+        tab="gaming",
+        name="Protontricks",
+        description="Aplica librerías Winetricks a juegos de Steam.",
+        category="Proton/Rendimiento",
+        manager="Flatpak",
+        icon="protontricks.svg",
+        flatpak_id="com.github.Matoking.protontricks",
+    ),
+    AppEntry(
+        app_id="mangohud",
+        tab="gaming",
+        name="MangoHud",
+        description="Overlay de FPS/temperaturas (RPM + capa Vulkan Flatpak).",
+        category="Proton/Rendimiento",
+        manager="Flatpak",
+        icon="mangohud.svg",
+        rpm_packages=("mangohud",),
+    ),
+    AppEntry(
+        app_id="gamemode",
+        tab="gaming",
+        name="GameMode",
+        description="Optimización dinámica de CPU/GPU para sesiones gaming.",
+        category="Proton/Rendimiento",
+        manager="DNF",
+        icon="gamemode.svg",
+        rpm_packages=("gamemode",),
+    ),
+    AppEntry(
+        app_id="obs",
+        tab="gaming",
+        name="OBS Studio",
+        description="Grabación y streaming de partidas en Wayland.",
+        category="Streaming/Audio",
+        manager="Flatpak",
+        icon="obs.svg",
+        flatpak_id="com.obsproject.Studio",
+    ),
+    AppEntry(
+        app_id="discord-gaming",
+        tab="gaming",
+        name="Discord (Gaming)",
+        description="Chat de voz y streaming con tu grupo de juegos.",
+        category="Streaming/Audio",
+        manager="Flatpak",
+        icon="discord.svg",
+        flatpak_id="com.discordapp.Discord",
+    ),
+    AppEntry(
+        app_id="easyeffects",
+        tab="gaming",
+        name="EasyEffects",
+        description="Filtros PipeWire de audio, micrófono y ecualización.",
+        category="Streaming/Audio",
+        manager="Flatpak",
+        icon="easyeffects.svg",
+        flatpak_id="com.github.wwmm.easyeffects",
+    ),
+    AppEntry(
+        app_id="retroarch",
+        tab="gaming",
+        name="RetroArch",
+        description="Frontend multi-sistema para emulación retro.",
+        category="Emulación",
+        manager="Flatpak",
+        icon="retroarch.svg",
+        flatpak_id="org.libretro.RetroArch",
+    ),
+    AppEntry(
+        app_id="ppsspp",
+        tab="gaming",
+        name="PPSSPP",
+        description="Emulador de PlayStation Portable en HD.",
+        category="Emulación",
+        manager="Flatpak",
+        icon="ppsspp.svg",
+        flatpak_id="org.ppsspp.PPSSPP",
+    ),
+    AppEntry(
+        app_id="duckstation",
+        tab="gaming",
+        name="DuckStation",
+        description="Emulador rápido y preciso de PlayStation 1.",
+        category="Emulación",
+        manager="Flatpak",
+        icon="duckstation.svg",
+        flatpak_id="org.duckstation.DuckStation",
+    ),
+    AppEntry(
+        app_id="pcsx2",
+        tab="gaming",
+        name="PCSX2",
+        description="Emulador de PlayStation 2 con renderizado Vulkan.",
+        category="Emulación",
+        manager="Flatpak",
+        icon="pcsx2.svg",
+        flatpak_id="net.pcsx2.PCSX2",
+    ),
+    AppEntry(
+        app_id="dolphin",
+        tab="gaming",
+        name="Dolphin Emulator",
+        description="Emulador de GameCube y Wii.",
+        category="Emulación",
+        manager="Flatpak",
+        icon="dolphin.svg",
+        flatpak_id="org.DolphinEmu.dolphin-emu",
+    ),
+    AppEntry(
+        app_id="rpcs3",
+        tab="gaming",
+        name="RPCS3",
+        description="Emulador de PlayStation 3.",
+        category="Emulación",
+        manager="Flatpak",
+        icon="rpcs3.svg",
+        flatpak_id="net.rpcs3.RPCS3",
+    ),
+    AppEntry(
+        app_id="antimicrox",
+        tab="gaming",
+        name="AntiMicroX",
+        description="Mapeo de botones de mando a teclado y ratón.",
+        category="Mandos",
+        manager="Flatpak",
+        icon="antimicrox.svg",
+        flatpak_id="io.github.antimicrox.antimicrox",
+    ),
+    AppEntry(
+        app_id="steamdevices",
+        tab="gaming",
+        name="Steam Devices (udev)",
+        description="Reglas udev para compatibilidad de mandos.",
+        category="Mandos",
+        manager="DNF",
+        icon="steamdevices.svg",
+        rpm_packages=("game-devices-udev",),
+    ),
+]
+
+CATALOG_BY_ID: Dict[str, AppEntry] = {entry.app_id: entry for entry in APP_CATALOG}
+
+
+def resolve_icon_path(filename: str) -> Optional[Path]:
+    """Return the first existing catalog icon path."""
+    for base in (SYSTEM_ICON_DIR, LOCAL_ICON_DIR):
+        candidate = base / filename
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def resolve_logo_path() -> Optional[Path]:
+    """Return the EdhersanOS logo path if available."""
+    for candidate in (SYSTEM_LOGO_PATH, LOCAL_LOGO_PATH):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def ensure_brew_path() -> Optional[str]:
+    """Return brew executable path if installed."""
+    found = shutil.which("brew")
+    if found:
+        return found
+    if BREW_BIN.is_file() and os.access(BREW_BIN, os.X_OK):
+        return str(BREW_BIN)
+    return None
+
+
+def _cmd_ok(args: List[str]) -> bool:
+    """Run a command silently and return True on exit status 0."""
+    try:
+        res = subprocess.run(
+            args,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        return res.returncode == 0
+    except OSError:
+        return False
+
+
+def is_flatpak_installed(flatpak_id: str) -> bool:
+    return _cmd_ok(["flatpak", "info", flatpak_id])
+
+
+def is_rpm_installed(pkg: str) -> bool:
+    return _cmd_ok(["rpm", "-q", pkg])
+
+
+def is_in_group(group: str) -> bool:
+    user = os.environ.get("USER") or ""
+    if not user:
+        return False
+    try:
+        res = subprocess.run(
+            ["id", "-nG", user],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return res.returncode == 0 and group in res.stdout.split()
+    except OSError:
+        return False
+
+
+def is_service_enabled(service: str) -> bool:
+    return _cmd_ok(["systemctl", "is-enabled", service])
+
+
+def mangohud_layer_installed() -> bool:
+    try:
+        res = subprocess.run(
+            ["flatpak", "list", "--runtime", "--columns=application"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if res.returncode != 0:
+            return False
+        lines = [line.strip() for line in res.stdout.splitlines()]
+        return "org.freedesktop.Platform.VulkanLayer.MangoHud" in lines
+    except OSError:
+        return False
+
+
+def is_installed(app_id: str) -> bool:
+    """Check whether a catalog application or configuration is active."""
+    if app_id == "fish":
+        try:
+            shell = pwd.getpwuid(os.getuid()).pw_shell
+            return shell in ("/usr/bin/fish", "/bin/fish")
+        except (KeyError, AttributeError):
+            return False
+    if app_id == "vscode":
+        return bool(shutil.which("code")) or is_flatpak_installed(
+            "com.visualstudio.code"
+        )
+    if app_id == "opencode":
+        return bool(shutil.which("opencode")) or (
+            Path.home() / ".opencode" / "bin" / "opencode"
+        ).is_file()
+    if app_id == "antigravity":
+        return bool(shutil.which("agy")) or (
+            Path.home() / ".local" / "bin" / "agy"
+        ).is_file()
+    if app_id == "brave":
+        return (
+            bool(shutil.which("brave-browser"))
+            or is_rpm_installed("brave-browser")
+            or is_flatpak_installed("com.brave.Browser")
+        )
+    if app_id == "git":
+        return bool(shutil.which("git"))
+    if app_id == "gh":
+        return bool(shutil.which("gh")) or (
+            BREW_BIN.parent / "gh"
+        ).is_file()
+    if app_id == "docker":
+        return is_service_enabled("docker.socket") and is_in_group("docker")
+    if app_id == "psql":
+        return bool(shutil.which("psql")) or (LIBPQ_BIN / "psql").is_file()
+    if app_id == "kvm":
+        return (
+            is_service_enabled("libvirtd.service")
+            and is_in_group("libvirt")
+            and is_in_group("kvm")
+        )
+    if app_id == "virtualbox":
+        return bool(shutil.which("VirtualBox")) or is_rpm_installed(
+            "VirtualBox"
+        )
+    if app_id == "fortinet":
+        return is_rpm_installed("openfortivpn") and is_rpm_installed(
+            "NetworkManager-fortisslvpn"
+        )
+    if app_id == "vagrant":
+        return is_rpm_installed("vagrant") and is_rpm_installed(
+            "vagrant-libvirt"
+        )
+    if app_id == "gamemode":
+        return bool(shutil.which("gamemoderun")) or is_rpm_installed(
+            "gamemode"
+        )
+    if app_id == "mangohud":
+        return mangohud_layer_installed()
+    if app_id == "steamdevices":
+        return is_rpm_installed("game-devices-udev") or is_rpm_installed(
+            "steam-devices"
+        )
+
+    entry = CATALOG_BY_ID.get(app_id)
+    if entry is None:
+        return False
+    if entry.flatpak_id:
+        return is_flatpak_installed(entry.flatpak_id)
+    if entry.rpm_packages:
+        return all(is_rpm_installed(pkg) for pkg in entry.rpm_packages)
+    return False
+
+
+def _add_unique(items: List[str], value: str) -> None:
+    if value not in items:
+        items.append(value)
+
+
+def _install_mangohud_flatpak(
+    record_ok: List[str], record_fail: List[str]
+) -> None:
+    """Install MangoHud VulkanLayer matching installed Freedesktop runtimes."""
+    print("\n>> Instalando MangoHud VulkanLayer para Flatpak...")
+    branches: List[str] = []
+    try:
+        res = subprocess.run(
+            ["flatpak", "list", "--runtime", "--columns=application,branch"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if res.returncode == 0:
+            for line in res.stdout.splitlines():
+                parts = line.split()
+                if len(parts) >= 2 and parts[0] == "org.freedesktop.Platform":
+                    _add_unique(branches, parts[1])
+    except OSError:
+        pass
+
+    if not branches:
+        branches = ["25.08", "24.08"]
+
+    installed_any = False
+    for br in sorted(branches):
+        ref = f"org.freedesktop.Platform.VulkanLayer.MangoHud//{br}"
+        print(f"   Intentando rama {br}...")
+        if _cmd_ok(["flatpak", "install", "-y", "--noninteractive", "flathub", ref]):
+            record_ok.append(f"MangoHud VulkanLayer ({br}) instalado.")
+            print(f"[OK] MangoHud VulkanLayer ({br}) instalado.")
+            installed_any = True
+
+    if not installed_any:
+        fallback = "org.freedesktop.Platform.VulkanLayer.MangoHud"
+        if _cmd_ok([
+            "flatpak", "install", "-y", "--noninteractive", "flathub", fallback
+        ]):
+            record_ok.append("MangoHud VulkanLayer instalado.")
+            print("[OK] MangoHud VulkanLayer instalado.")
+        else:
+            record_fail.append("No se pudo instalar MangoHud VulkanLayer.")
+            print("[ERROR] No se pudo instalar MangoHud VulkanLayer.", file=sys.stderr)
+
+
+def _configure_libpq_path() -> None:
+    """Add Homebrew libpq binary path to Fish and Bash configs."""
+    fish_conf = Path.home() / ".config" / "fish" / "conf.d"
+    fish_conf.mkdir(parents=True, exist_ok=True)
+    (fish_conf / "edhersanos-libpq.fish").write_text(
+        f'fish_add_path -g "{LIBPQ_BIN}"\n',
+        encoding="utf-8",
+    )
+    bashrc = Path.home() / ".bashrc"
+    export_line = f'export PATH="{LIBPQ_BIN}:$PATH"'
+    if bashrc.is_file():
+        content = bashrc.read_text(encoding="utf-8")
+        if str(LIBPQ_BIN) not in content:
+            with bashrc.open("a", encoding="utf-8") as handle:
+                handle.write(f"\n{export_line}\n")
+    else:
+        bashrc.write_text(f"{export_line}\n", encoding="utf-8")
+
+
+def run_install(selected_ids: List[str]) -> int:
+    """Execute batched DNF5, Flatpak, Brew and service installation."""
+    print("============================================================")
+    print(" EdhersanOS — App Manager (Instalación paso a paso)")
+    print("============================================================")
+    print("")
+
+    rpms: List[str] = []
+    flatpaks: List[str] = []
+    games_dir_apps: List[str] = []
+    successes: List[str] = []
+    failures: List[str] = []
+
+    user = os.environ.get("USER") or pwd.getpwuid(os.getuid()).pw_name
+    brew = ensure_brew_path()
+
+    do_fish = False
+    do_git = False
+    do_gh = False
+    do_opencode = False
+    do_antigravity = False
+    do_psql = False
+    do_docker = False
+    do_kvm = False
+    do_mangohud = False
+    do_gamemode = False
+    do_steamdevices = False
+
+    def ok(msg: str) -> None:
+        successes.append(msg)
+        print(f"[OK] {msg}")
+
+    def fail(msg: str) -> None:
+        failures.append(msg)
+        print(f"[ERROR] {msg}", file=sys.stderr)
+
+    for app_id in selected_ids:
+        entry = CATALOG_BY_ID.get(app_id)
+        if entry is None:
+            fail(f"ID desconocido: {app_id}")
+            continue
+
+        if app_id == "fish":
+            do_fish = True
+            if not Path("/usr/bin/fish").is_file():
+                _add_unique(rpms, "fish")
+        elif app_id == "vscode":
+            if shutil.which("code"):
+                ok("VS Code ya está instalado.")
+            else:
+                _add_unique(flatpaks, "com.visualstudio.code")
+        elif app_id == "brave":
+            if is_installed("brave"):
+                ok("Brave ya está instalado.")
+            else:
+                _add_unique(flatpaks, "com.brave.Browser")
+        elif app_id == "opencode":
+            do_opencode = True
+        elif app_id == "antigravity":
+            do_antigravity = True
+        elif app_id == "git":
+            do_git = True
+            if not shutil.which("git"):
+                _add_unique(rpms, "git")
+        elif app_id == "gh":
+            do_gh = True
+        elif app_id == "docker":
+            do_docker = True
+            if not shutil.which("docker"):
+                _add_unique(rpms, "moby-engine")
+        elif app_id == "psql":
+            do_psql = True
+        elif app_id == "kvm":
+            do_kvm = True
+            if not shutil.which("libvirtd"):
+                for pkg in ("qemu-kvm", "libvirt", "virt-install", "virt-manager"):
+                    _add_unique(rpms, pkg)
+        elif app_id == "mangohud":
+            do_mangohud = True
+            if not is_rpm_installed("mangohud"):
+                _add_unique(rpms, "mangohud")
+        elif app_id == "gamemode":
+            do_gamemode = True
+        elif app_id == "steamdevices":
+            do_steamdevices = True
+        elif entry.flatpak_id:
+            _add_unique(flatpaks, entry.flatpak_id)
+            if entry.games_dir_override:
+                _add_unique(games_dir_apps, entry.flatpak_id)
+        elif entry.rpm_packages:
+            for pkg in entry.rpm_packages:
+                _add_unique(rpms, pkg)
+
+    if do_gamemode and not is_installed("gamemode"):
+        _add_unique(rpms, "gamemode")
+
+    installed_steamdevices = False
+    if do_steamdevices and not is_installed("steamdevices"):
+        _add_unique(rpms, "game-devices-udev")
+        installed_steamdevices = True
+
+    # Phase 1: DNF5 system packages (instant in mutable Fedora 45)
+    if rpms:
+        print(f"--- Fase 1: Paquetes de sistema (dnf5): {' '.join(rpms)} ---")
+        res = subprocess.run(["sudo", "dnf5", "install", "-y", *rpms], check=False)
+        if res.returncode == 0:
+            ok(f"Paquetes RPM instalados con dnf5: {' '.join(rpms)}")
+            if installed_steamdevices:
+                subprocess.run(
+                    ["sudo", "udevadm", "control", "--reload-rules"], check=False
+                )
+                subprocess.run(["sudo", "udevadm", "trigger"], check=False)
+        else:
+            fail(f"Falló dnf5 install: {' '.join(rpms)}")
+        print("")
+
+    # Phase 2: Flatpaks, overrides, CLI tools and services
+    print("--- Fase 2: Flatpaks, herramientas CLI y servicios ---")
+    touched_flatpak = False
+
+    if flatpaks or do_mangohud:
+        subprocess.run(
+            [
+                "flatpak", "remote-add", "--if-not-exists",
+                "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo",
+            ],
+            check=False,
+        )
+
+    if flatpaks:
+        touched_flatpak = True
+        print(f"\n>> Instalando Flatpaks desde Flathub: {' '.join(flatpaks)}")
+        res = subprocess.run(
+            ["flatpak", "install", "-y", "--noninteractive", "flathub", *flatpaks],
+            check=False,
+        )
+        if res.returncode == 0:
+            ok(f"Flatpaks instalados: {' '.join(flatpaks)}")
+        else:
+            fail(f"Error instalando algunos Flatpaks: {' '.join(flatpaks)}")
+
+    if games_dir_apps:
+        games_dir = Path.home() / "Games"
+        games_dir.mkdir(parents=True, exist_ok=True)
+        print(f"\n>> Configurando acceso a {games_dir} para launchers...")
+        for app_ref in games_dir_apps:
+            res = subprocess.run(
+                [
+                    "flatpak", "override", "--user",
+                    f"--filesystem={games_dir}", app_ref,
+                ],
+                check=False,
+            )
+            if res.returncode == 0:
+                ok(f"Permiso ~/Games aplicado a {app_ref}")
+            else:
+                fail(f"No se pudo aplicar permiso ~/Games a {app_ref}")
+
+    if do_mangohud:
+        touched_flatpak = True
+        _install_mangohud_flatpak(successes, failures)
+
+    if touched_flatpak:
+        print("\n>> Sincronizando runtimes Flatpak/NVIDIA...")
+        res = subprocess.run(
+            ["flatpak", "update", "-y", "--noninteractive"], check=False
+        )
+        if res.returncode == 0:
+            ok("Runtimes Flatpak sincronizados.")
+        else:
+            fail("Advertencia: flatpak update devolvió errores.")
+
+    if do_git:
+        if shutil.which("git"):
+            ok("Git listo en el sistema.")
+        elif brew and _cmd_ok([brew, "install", "git"]):
+            ok("Git instalado vía Homebrew.")
+        else:
+            fail("No se pudo instalar Git.")
+
+    if do_gh:
+        print("\n>> Instalando GitHub CLI (gh) vía Homebrew...")
+        if brew and subprocess.run([brew, "install", "gh"], check=False).returncode == 0:
+            ok("GitHub CLI (gh) instalado.")
+        else:
+            fail("No se pudo instalar GitHub CLI (Homebrew no disponible o error).")
+
+    if do_opencode:
+        print("\n>> Instalando OpenCode en espacio de usuario...")
+        installed = False
+        if brew:
+            res = subprocess.run(
+                [brew, "install", "anomalyco/tap/opencode-v2"], check=False
+            )
+            installed = res.returncode == 0
+        if not installed:
+            res = subprocess.run(
+                ["bash", "-c", "curl -fsSL https://opencode.ai/v2/install | bash"],
+                check=False,
+            )
+            installed = res.returncode == 0
+        if installed:
+            ok("OpenCode instalado.")
+        else:
+            fail("No se pudo instalar OpenCode.")
+
+    if do_antigravity:
+        print("\n>> Instalando Google Antigravity CLI (agy)...")
+        res = subprocess.run(
+            [
+                "bash", "-c",
+                "curl -fsSL https://antigravity.google/cli/install.sh | bash",
+            ],
+            check=False,
+        )
+        if res.returncode == 0:
+            ok("Google Antigravity CLI (agy) instalado.")
+        else:
+            fail("No se pudo instalar Google Antigravity CLI.")
+
+    if do_psql:
+        print("\n>> Instalando cliente PostgreSQL (libpq / psql) vía Homebrew...")
+        if brew and subprocess.run(
+            [brew, "install", "libpq"], check=False
+        ).returncode == 0:
+            _configure_libpq_path()
+            ok("Cliente PostgreSQL (psql) instalado y añadido al PATH.")
+        else:
+            fail("No se pudo instalar libpq vía Homebrew.")
+
+    if do_fish:
+        print(f"\n>> Configurando Fish como shell por defecto para {user}...")
+        if Path("/usr/bin/fish").is_file():
+            res = subprocess.run(["chsh", "-s", "/usr/bin/fish", user], check=False)
+            if res.returncode == 0:
+                ok("Fish configurado como shell por defecto.")
+            else:
+                fail("No se pudo cambiar el shell con chsh.")
+        else:
+            fail("Fish no está instalado en /usr/bin/fish.")
+
+    if do_docker:
+        print("\n>> Activando Docker (docker.socket + grupo docker)...")
+        ok_svc = (
+            shutil.which("docker")
+            and _cmd_ok(["sudo", "systemctl", "enable", "--now", "docker.socket"])
+            and _cmd_ok(["sudo", "usermod", "-aG", "docker", user])
+        )
+        if ok_svc:
+            ok("Docker activado y usuario añadido al grupo docker.")
+        else:
+            fail("Error activando Docker.")
+
+    if do_kvm:
+        print("\n>> Activando KVM / libvirt...")
+        ok_kvm = (
+            shutil.which("libvirtd")
+            and _cmd_ok(["sudo", "systemctl", "enable", "--now", "libvirtd.service"])
+            and _cmd_ok(["sudo", "usermod", "-aG", "libvirt,kvm", user])
+        )
+        if ok_kvm:
+            ok("KVM / libvirt activado y usuario añadido a grupos libvirt y kvm.")
+        else:
+            fail("Error activando KVM / libvirt.")
+
+    if do_gamemode and is_installed("gamemode"):
+        subprocess.run(["gamemoded", "-t"], stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, check=False)
+        ok("GameMode verificado y listo.")
+
+    if do_steamdevices and not installed_steamdevices and is_installed("steamdevices"):
+        subprocess.run(["sudo", "udevadm", "control", "--reload-rules"], check=False)
+        subprocess.run(["sudo", "udevadm", "trigger"], check=False)
+        ok("Reglas udev de mandos presentes y recargadas.")
+
+    print("")
+    print("============================================================")
+    print(" Resumen de ejecución")
+    print("============================================================")
+    print(f"Éxitos ({len(successes)}):")
+    for item in successes:
+        print(f"  ✓ {item}")
+    if failures:
+        print(f"Errores ({len(failures)}):")
+        for item in failures:
+            print(f"  ✗ {item}")
+    print("============================================================")
+    print("")
+    try:
+        input("Presiona Enter para cerrar esta ventana...")
+    except EOFError:
+        pass
+    return 0 if not failures else 1
+
+
+def list_catalog() -> int:
+    """Print the app catalog grouped by tab for headless verification."""
+    for tab_key, tab_title in (
+        ("utiles", "Apps útiles"),
+        ("gaming", "Apps Gaming"),
+    ):
+        entries = [e for e in APP_CATALOG if e.tab == tab_key]
+        print(f"=== {tab_title} ({len(entries)}) ===")
+        for entry in entries:
+            print(
+                f"  - {entry.app_id:<15} | {entry.manager:<7} | "
+                f"{entry.icon:<17} | {entry.name}"
+            )
+    return 0
+
+
+LIQUID_GLASS_QSS = """
+QWidget#GlassRoot {
+    background-color: #151824aa;
+    border: 1px solid rgba(190, 218, 250, 0.34);
+    border-radius: 14px;
+    color: #f2f4f8;
+    font-family: "Noto Sans", "Inter", sans-serif;
+}
+QWidget#TitleBar {
+    background-color: rgba(255, 255, 255, 0.04);
+    border-top-left-radius: 14px;
+    border-top-right-radius: 14px;
+    border-bottom: 1px solid rgba(163, 198, 232, 0.16);
+}
+QLabel#TitleLabel {
+    color: #f2f4f8;
+    font-size: 13px;
+    font-weight: 700;
+}
+QLabel#SubtitleLabel {
+    color: #9aa8c7;
+    font-size: 11px;
+}
+QPushButton#WinBtn, QPushButton#WinCloseBtn {
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    color: #d7e2f4;
+    font-size: 13px;
+    font-weight: 700;
+    min-width: 28px;
+    max-width: 28px;
+    min-height: 28px;
+    max-height: 28px;
+}
+QPushButton#WinBtn:hover {
+    background-color: rgba(163, 198, 232, 0.22);
+}
+QPushButton#WinCloseBtn:hover {
+    background-color: rgba(181, 43, 80, 0.85);
+    border-color: rgba(255, 160, 185, 0.55);
+}
+QFrame#Sidebar {
+    background-color: rgba(14, 17, 27, 0.55);
+    border-right: 1px solid rgba(163, 198, 232, 0.16);
+    border-bottom-left-radius: 14px;
+}
+QPushButton#TabButton {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: #c5d1e6;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 12px;
+    text-align: left;
+}
+QPushButton#TabButton:hover {
+    background-color: rgba(163, 198, 232, 0.10);
+    border: 1px solid rgba(163, 198, 232, 0.16);
+}
+QPushButton#TabButton:checked {
+    background-color: rgba(181, 43, 80, 0.28);
+    border: 1px solid rgba(226, 102, 134, 0.55);
+    color: #ffffff;
+}
+QLineEdit#SearchBox {
+    background-color: rgba(12, 15, 24, 0.62);
+    border: 1px solid rgba(163, 198, 232, 0.24);
+    border-radius: 10px;
+    color: #f2f4f8;
+    font-size: 13px;
+    padding: 8px 12px;
+}
+QLineEdit#SearchBox:focus {
+    border: 1px solid rgba(163, 198, 232, 0.62);
+}
+QScrollArea#AppScroll {
+    background: transparent;
+    border: none;
+}
+QWidget#AppListContainer {
+    background: transparent;
+}
+QFrame#AppCard {
+    background-color: rgba(28, 36, 54, 0.48);
+    border: 1px solid rgba(163, 198, 232, 0.16);
+    border-radius: 12px;
+}
+QFrame#AppCard:hover {
+    background-color: rgba(40, 52, 78, 0.62);
+    border: 1px solid rgba(163, 198, 232, 0.36);
+}
+QFrame#AppCard[selected="true"] {
+    background-color: rgba(181, 43, 80, 0.18);
+    border: 1px solid rgba(226, 102, 134, 0.55);
+}
+QCheckBox#AppCheck::indicator {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1px solid rgba(163, 198, 232, 0.45);
+    background-color: rgba(14, 18, 28, 0.72);
+}
+QCheckBox#AppCheck::indicator:hover {
+    border-color: #a3c6e8;
+}
+QCheckBox#AppCheck::indicator:checked {
+    background-color: #b52b50;
+    border-color: #f28ba5;
+}
+QLabel#AppName {
+    color: #f6f8fc;
+    font-size: 13px;
+    font-weight: 700;
+}
+QLabel#AppDesc {
+    color: #aab7d4;
+    font-size: 11px;
+}
+QLabel#BadgeFlatpak {
+    background-color: rgba(124, 168, 214, 0.20);
+    border: 1px solid rgba(124, 168, 214, 0.45);
+    border-radius: 6px;
+    color: #a3c6e8;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+}
+QLabel#BadgeDNF {
+    background-color: rgba(181, 43, 80, 0.22);
+    border: 1px solid rgba(226, 102, 134, 0.48);
+    border-radius: 6px;
+    color: #f4a4b8;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+}
+QLabel#BadgeBrew {
+    background-color: rgba(229, 181, 103, 0.20);
+    border: 1px solid rgba(229, 181, 103, 0.48);
+    border-radius: 6px;
+    color: #f2ce8a;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+}
+QLabel#BadgeCLI {
+    background-color: rgba(155, 135, 245, 0.20);
+    border: 1px solid rgba(155, 135, 245, 0.48);
+    border-radius: 6px;
+    color: #cbbefc;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+}
+QLabel#StatusInstalled {
+    background-color: rgba(79, 180, 119, 0.18);
+    border: 1px solid rgba(79, 180, 119, 0.55);
+    border-radius: 7px;
+    color: #7ee0a3;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+}
+QLabel#StatusPending {
+    background-color: rgba(124, 150, 184, 0.16);
+    border: 1px solid rgba(154, 174, 204, 0.34);
+    border-radius: 7px;
+    color: #a4b5cf;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+}
+QFrame#BottomBar {
+    background-color: rgba(14, 17, 27, 0.62);
+    border-top: 1px solid rgba(163, 198, 232, 0.18);
+    border-bottom-right-radius: 14px;
+}
+QLabel#CounterLabel {
+    color: #dce6f5;
+    font-size: 12px;
+    font-weight: 600;
+}
+QPushButton#SecondaryBtn {
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(163, 198, 232, 0.28);
+    border-radius: 9px;
+    color: #e4ebf7;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 16px;
+}
+QPushButton#SecondaryBtn:hover {
+    background-color: rgba(163, 198, 232, 0.18);
+}
+QPushButton#PrimaryBtn {
+    background-color: rgba(181, 43, 80, 0.88);
+    border: 1px solid rgba(255, 168, 190, 0.55);
+    border-radius: 9px;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 18px;
+}
+QPushButton#PrimaryBtn:hover {
+    background-color: rgba(204, 53, 94, 0.96);
+}
+QPushButton#PrimaryBtn:disabled {
+    background-color: rgba(90, 98, 118, 0.35);
+    border-color: rgba(163, 198, 232, 0.16);
+    color: #7d88a0;
+}
+QScrollBar:vertical {
+    background: transparent;
+    width: 8px;
+    margin: 2px;
+}
+QScrollBar::handle:vertical {
+    background: rgba(163, 198, 232, 0.28);
+    border-radius: 4px;
+    min-height: 28px;
+}
+QScrollBar::handle:vertical:hover {
+    background: rgba(163, 198, 232, 0.48);
+}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+"""
+
+
+def _try_enable_kwin_blur(win_id: int) -> None:
+    """Best-effort X11 _KDE_NET_WM_BLUR_BEHIND_REGION hint for KWin."""
+    try:
+        import ctypes
+        import ctypes.util
+
+        x11_name = ctypes.util.find_library("X11")
+        if not x11_name:
+            return
+        x11 = ctypes.cdll.LoadLibrary(x11_name)
+        x11.XOpenDisplay.restype = ctypes.c_void_p
+        display = x11.XOpenDisplay(None)
+        if not display:
+            return
+        atom = x11.XInternAtom(
+            display, b"_KDE_NET_WM_BLUR_BEHIND_REGION", False
+        )
+        prop_type = x11.XInternAtom(display, b"CARDINAL", False)
+        val = (ctypes.c_ulong * 1)(0)
+        x11.XChangeProperty(
+            display,
+            ctypes.c_ulong(win_id),
+            atom,
+            prop_type,
+            32,
+            0,
+            val,
+            1,
+        )
+        x11.XFlush(display)
+        x11.XCloseDisplay(display)
+    except Exception:
+        pass
+
+
+def run_gui(initial_tab: str) -> int:
+    """Launch the PyQt6 Liquid Glass graphical App Manager."""
+    try:
+        from PyQt6.QtCore import QSize, Qt, QThread, pyqtSignal
+        from PyQt6.QtGui import QIcon, QPixmap
+        from PyQt6.QtWidgets import (
+            QApplication,
+            QButtonGroup,
+            QCheckBox,
+            QFrame,
+            QHBoxLayout,
+            QLabel,
+            QLineEdit,
+            QMessageBox,
+            QPushButton,
+            QScrollArea,
+            QVBoxLayout,
+            QWidget,
+        )
+    except ImportError as exc:
+        print(
+            "ERROR: PyQt6 no está instalado. "
+            "Instálalo con: sudo dnf5 install -y python3-pyqt6 qt6-qtsvg",
+            file=sys.stderr,
+        )
+        print(f"Detalle: {exc}", file=sys.stderr)
+        return 1
+
+    class StatusWorker(QThread):
+        statuses_ready = pyqtSignal(dict)
+
+        def run(self) -> None:
+            results: Dict[str, bool] = {}
+            for entry in APP_CATALOG:
+                results[entry.app_id] = is_installed(entry.app_id)
+            self.statuses_ready.emit(results)
+
+    class AppRowWidget(QFrame):
+        toggled = pyqtSignal(str, bool)
+
+        def __init__(self, entry: AppEntry) -> None:
+            super().__init__()
+            self.entry = entry
+            self.setObjectName("AppCard")
+            self.setProperty("selected", False)
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+            layout = QHBoxLayout(self)
+            layout.setContentsMargins(12, 10, 14, 10)
+            layout.setSpacing(12)
+
+            self.checkbox = QCheckBox()
+            self.checkbox.setObjectName("AppCheck")
+            self.checkbox.toggled.connect(self._on_toggled)
+            layout.addWidget(self.checkbox)
+
+            icon_lbl = QLabel()
+            icon_lbl.setFixedSize(32, 32)
+            icon_path = resolve_icon_path(entry.icon)
+            if icon_path is not None:
+                pix = QPixmap(str(icon_path))
+                if not pix.isNull():
+                    icon_lbl.setPixmap(
+                        pix.scaled(
+                            32,
+                            32,
+                            Qt.AspectRatioMode.KeepAspectRatio,
+                            Qt.TransformationMode.SmoothTransformation,
+                        )
+                    )
+            layout.addWidget(icon_lbl)
+
+            text_col = QVBoxLayout()
+            text_col.setSpacing(2)
+
+            top_row = QHBoxLayout()
+            top_row.setSpacing(8)
+            name_lbl = QLabel(entry.name)
+            name_lbl.setObjectName("AppName")
+            top_row.addWidget(name_lbl)
+
+            mgr_lbl = QLabel(entry.manager)
+            mgr_lbl.setObjectName(f"Badge{entry.manager}")
+            top_row.addWidget(mgr_lbl)
+            top_row.addStretch(1)
+            text_col.addLayout(top_row)
+
+            desc_lbl = QLabel(entry.description)
+            desc_lbl.setObjectName("AppDesc")
+            desc_lbl.setWordWrap(True)
+            text_col.addWidget(desc_lbl)
+
+            layout.addLayout(text_col, stretch=1)
+
+            self.status_lbl = QLabel("[...]")
+            self.status_lbl.setObjectName("StatusPending")
+            self.status_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self.status_lbl.setMinimumWidth(86)
+            layout.addWidget(self.status_lbl)
+
+        def _on_toggled(self, checked: bool) -> None:
+            self.setProperty("selected", checked)
+            self.style().unpolish(self)
+            self.style().polish(self)
+            self.toggled.emit(self.entry.app_id, checked)
+
+        def mousePressEvent(self, event) -> None:  # type: ignore[override]
+            if event.button() == Qt.MouseButton.LeftButton:
+                self.checkbox.setChecked(not self.checkbox.isChecked())
+            super().mousePressEvent(event)
+
+        def set_installed(self, installed: bool) -> None:
+            if installed:
+                self.status_lbl.setText("[Instalado]")
+                self.status_lbl.setObjectName("StatusInstalled")
+            else:
+                self.status_lbl.setText("[Pendiente]")
+                self.status_lbl.setObjectName("StatusPending")
+            self.status_lbl.style().unpolish(self.status_lbl)
+            self.status_lbl.style().polish(self.status_lbl)
+
+    class AppManagerWindow(QWidget):
+        def __init__(self, start_tab: str) -> None:
+            super().__init__()
+            self.current_tab = start_tab
+            self.selected_ids: List[str] = []
+            self.rows: Dict[str, AppRowWidget] = {}
+            self._drag_pos = None
+            self._worker: Optional[StatusWorker] = None
+
+            self.setWindowTitle("EdhersanOS — App Manager")
+            self.setWindowFlags(
+                Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window
+            )
+            self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+            self.resize(980, 680)
+            self.setMinimumSize(780, 520)
+
+            logo_path = resolve_logo_path()
+            if logo_path is not None:
+                self.setWindowIcon(QIcon(str(logo_path)))
+
+            outer = QVBoxLayout(self)
+            outer.setContentsMargins(6, 6, 6, 6)
+
+            self.root = QFrame()
+            self.root.setObjectName("GlassRoot")
+            outer.addWidget(self.root)
+
+            root_layout = QVBoxLayout(self.root)
+            root_layout.setContentsMargins(0, 0, 0, 0)
+            root_layout.setSpacing(0)
+
+            # Glass title bar
+            title_bar = QWidget()
+            title_bar.setObjectName("TitleBar")
+            title_bar.setFixedHeight(48)
+            title_layout = QHBoxLayout(title_bar)
+            title_layout.setContentsMargins(16, 0, 12, 0)
+            title_layout.setSpacing(10)
+
+            brand_icon = QLabel()
+            if logo_path is not None:
+                pix = QPixmap(str(logo_path))
+                if not pix.isNull():
+                    brand_icon.setPixmap(
+                        pix.scaled(
+                            22,
+                            22,
+                            Qt.AspectRatioMode.KeepAspectRatio,
+                            Qt.TransformationMode.SmoothTransformation,
+                        )
+                    )
+            title_layout.addWidget(brand_icon)
+
+            title_lbl = QLabel("EdhersanOS — App Manager")
+            title_lbl.setObjectName("TitleLabel")
+            title_layout.addWidget(title_lbl)
+
+            sub_lbl = QLabel("Dreamland · Fedora 45 Liquid Glass")
+            sub_lbl.setObjectName("SubtitleLabel")
+            title_layout.addWidget(sub_lbl)
+            title_layout.addStretch(1)
+
+            min_btn = QPushButton("–")
+            min_btn.setObjectName("WinBtn")
+            min_btn.clicked.connect(self.showMinimized)
+            title_layout.addWidget(min_btn)
+
+            close_x = QPushButton("×")
+            close_x.setObjectName("WinCloseBtn")
+            close_x.clicked.connect(self.close)
+            title_layout.addWidget(close_x)
+
+            root_layout.addWidget(title_bar)
+
+            # Main body (sidebar + content)
+            body = QHBoxLayout()
+            body.setContentsMargins(0, 0, 0, 0)
+            body.setSpacing(0)
+            root_layout.addLayout(body, stretch=1)
+
+            # Left sidebar
+            sidebar = QFrame()
+            sidebar.setObjectName("Sidebar")
+            sidebar.setFixedWidth(220)
+            side_layout = QVBoxLayout(sidebar)
+            side_layout.setContentsMargins(14, 18, 14, 16)
+            side_layout.setSpacing(8)
+
+            nav_title = QLabel("CATÁLOGO")
+            nav_title.setStyleSheet(
+                "color: #8294b8; font-size: 10px; font-weight: 700; "
+                "letter-spacing: 1px; padding-left: 6px;"
+            )
+            side_layout.addWidget(nav_title)
+
+            self.tab_group = QButtonGroup(self)
+            self.tab_group.setExclusive(True)
+
+            utiles_count = sum(1 for e in APP_CATALOG if e.tab == "utiles")
+            gaming_count = sum(1 for e in APP_CATALOG if e.tab == "gaming")
+
+            self.btn_utiles = QPushButton(f"  Apps útiles ({utiles_count})")
+            self.btn_utiles.setObjectName("TabButton")
+            self.btn_utiles.setCheckable(True)
+            utiles_icon = resolve_icon_path("tab-utiles.svg")
+            if utiles_icon is not None:
+                self.btn_utiles.setIcon(QIcon(str(utiles_icon)))
+                self.btn_utiles.setIconSize(QSize(20, 20))
+            self.tab_group.addButton(self.btn_utiles)
+            side_layout.addWidget(self.btn_utiles)
+
+            self.btn_gaming = QPushButton(f"  Apps Gaming ({gaming_count})")
+            self.btn_gaming.setObjectName("TabButton")
+            self.btn_gaming.setCheckable(True)
+            gaming_icon = resolve_icon_path("tab-gaming.svg")
+            if gaming_icon is not None:
+                self.btn_gaming.setIcon(QIcon(str(gaming_icon)))
+                self.btn_gaming.setIconSize(QSize(20, 20))
+            self.tab_group.addButton(self.btn_gaming)
+            side_layout.addWidget(self.btn_gaming)
+
+            side_layout.addStretch(1)
+
+            legend = QLabel(
+                "Gestores:\n"
+                "  • Flatpak (Flathub)\n"
+                "  • DNF (Fedora 45 / RPM Fusion)\n"
+                "  • Brew / CLI (espacio usuario)"
+            )
+            legend.setStyleSheet(
+                "color: #8f9fbd; font-size: 10px; padding: 8px; "
+                "background: rgba(255,255,255,0.03); border-radius: 8px;"
+            )
+            side_layout.addWidget(legend)
+
+            body.addWidget(sidebar)
+
+            # Right pane (search + scroll list + bottom bar)
+            right_col = QVBoxLayout()
+            right_col.setContentsMargins(0, 0, 0, 0)
+            right_col.setSpacing(0)
+            body.addLayout(right_col, stretch=1)
+
+            search_bar = QHBoxLayout()
+            search_bar.setContentsMargins(16, 14, 16, 10)
+            search_bar.setSpacing(10)
+
+            self.search_input = QLineEdit()
+            self.search_input.setObjectName("SearchBox")
+            self.search_input.setPlaceholderText("Buscar aplicación...")
+            self.search_input.setClearButtonEnabled(True)
+            self.search_input.textChanged.connect(self._apply_filter)
+            search_bar.addWidget(self.search_input, stretch=1)
+
+            self.refresh_btn = QPushButton("Actualizar")
+            self.refresh_btn.setObjectName("SecondaryBtn")
+            self.refresh_btn.clicked.connect(self._refresh_statuses)
+            search_bar.addWidget(self.refresh_btn)
+
+            right_col.addLayout(search_bar)
+
+            scroll = QScrollArea()
+            scroll.setObjectName("AppScroll")
+            scroll.setWidgetResizable(True)
+            scroll.setHorizontalScrollBarPolicy(
+                Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+            )
+
+            self.list_container = QWidget()
+            self.list_container.setObjectName("AppListContainer")
+            self.list_layout = QVBoxLayout(self.list_container)
+            self.list_layout.setContentsMargins(16, 4, 16, 16)
+            self.list_layout.setSpacing(8)
+
+            for entry in APP_CATALOG:
+                row = AppRowWidget(entry)
+                row.toggled.connect(self._on_row_toggled)
+                self.rows[entry.app_id] = row
+                self.list_layout.addWidget(row)
+
+            self.list_layout.addStretch(1)
+            scroll.setWidget(self.list_container)
+            right_col.addWidget(scroll, stretch=1)
+
+            # Bottom action bar
+            bottom = QFrame()
+            bottom.setObjectName("BottomBar")
+            bottom_layout = QHBoxLayout(bottom)
+            bottom_layout.setContentsMargins(16, 12, 16, 12)
+            bottom_layout.setSpacing(10)
+
+            self.counter_lbl = QLabel("0 seleccionadas")
+            self.counter_lbl.setObjectName("CounterLabel")
+            bottom_layout.addWidget(self.counter_lbl)
+
+            bottom_layout.addStretch(1)
+
+            self.clear_btn = QPushButton("Limpiar")
+            self.clear_btn.setObjectName("SecondaryBtn")
+            self.clear_btn.clicked.connect(self._clear_selection)
+            bottom_layout.addWidget(self.clear_btn)
+
+            self.install_btn = QPushButton("Instalar seleccionadas")
+            self.install_btn.setObjectName("PrimaryBtn")
+            self.install_btn.setEnabled(False)
+            self.install_btn.clicked.connect(self._launch_installer)
+            bottom_layout.addWidget(self.install_btn)
+
+            close_btn = QPushButton("Cerrar")
+            close_btn.setObjectName("SecondaryBtn")
+            close_btn.clicked.connect(self.close)
+            bottom_layout.addWidget(close_btn)
+
+            right_col.addWidget(bottom)
+
+            self.btn_utiles.clicked.connect(lambda: self._switch_tab("utiles"))
+            self.btn_gaming.clicked.connect(lambda: self._switch_tab("gaming"))
+
+            if start_tab == "gaming":
+                self.btn_gaming.setChecked(True)
+            else:
+                self.btn_utiles.setChecked(True)
+
+            self._apply_filter()
+            self._refresh_statuses()
+
+        def showEvent(self, event) -> None:  # type: ignore[override]
+            super().showEvent(event)
+            _try_enable_kwin_blur(int(self.winId()))
+
+        def mousePressEvent(self, event) -> None:  # type: ignore[override]
+            if event.button() == Qt.MouseButton.LeftButton:
+                if event.position().y() <= 54:
+                    self._drag_pos = (
+                        event.globalPosition().toPoint()
+                        - self.frameGeometry().topLeft()
+                    )
+            super().mousePressEvent(event)
+
+        def mouseMoveEvent(self, event) -> None:  # type: ignore[override]
+            if self._drag_pos is not None:
+                self.move(event.globalPosition().toPoint() - self._drag_pos)
+            super().mouseMoveEvent(event)
+
+        def mouseReleaseEvent(self, event) -> None:  # type: ignore[override]
+            self._drag_pos = None
+            super().mouseReleaseEvent(event)
+
+        def _switch_tab(self, tab: str) -> None:
+            self.current_tab = tab
+            self._apply_filter()
+
+        def _apply_filter(self) -> None:
+            query = self.search_input.text().strip().lower()
+            for entry in APP_CATALOG:
+                row = self.rows[entry.app_id]
+                in_tab = entry.tab == self.current_tab
+                if query:
+                    haystack = " ".join([
+                        entry.name,
+                        entry.description,
+                        entry.category,
+                        entry.manager,
+                        entry.app_id,
+                    ]).lower()
+                    matches = query in haystack
+                else:
+                    matches = True
+                row.setVisible(in_tab and matches)
+
+        def _on_row_toggled(self, app_id: str, checked: bool) -> None:
+            if checked and app_id not in self.selected_ids:
+                self.selected_ids.append(app_id)
+            elif not checked and app_id in self.selected_ids:
+                self.selected_ids.remove(app_id)
+            count = len(self.selected_ids)
+            label = "1 seleccionada" if count == 1 else f"{count} seleccionadas"
+            self.counter_lbl.setText(label)
+            self.install_btn.setEnabled(count > 0)
+
+        def _clear_selection(self) -> None:
+            for app_id in list(self.selected_ids):
+                self.rows[app_id].checkbox.setChecked(False)
+
+        def _refresh_statuses(self) -> None:
+            if self._worker is not None and self._worker.isRunning():
+                return
+            self.refresh_btn.setEnabled(False)
+            self._worker = StatusWorker()
+            self._worker.statuses_ready.connect(self._on_statuses_ready)
+            self._worker.start()
+
+        def _on_statuses_ready(self, results: Dict[str, bool]) -> None:
+            for app_id, installed in results.items():
+                if app_id in self.rows:
+                    self.rows[app_id].set_installed(installed)
+            self.refresh_btn.setEnabled(True)
+
+        def _launch_installer(self) -> None:
+            if not self.selected_ids:
+                return
+            names = "\n".join(
+                f"  • {CATALOG_BY_ID[i].name} ({CATALOG_BY_ID[i].manager})"
+                for i in self.selected_ids
+            )
+            reply = QMessageBox.question(
+                self,
+                "Confirmar instalación — EdhersanOS",
+                f"Se instalarán o configurarán los siguientes elementos:\n\n"
+                f"{names}\n\n¿Deseas continuar?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
+
+            exe = str(Path(__file__).resolve())
+            if Path("/usr/bin/edhersan-app-manager").is_file():
+                exe = "/usr/bin/edhersan-app-manager"
+
+            cmd = [exe, "--run", *self.selected_ids]
+            konsole = shutil.which("konsole")
+            if konsole:
+                subprocess.Popen([
+                    konsole, "--title", "EdhersanOS — Instalador", "-e", *cmd
+                ])
+            else:
+                subprocess.Popen(cmd)
+
+    app = QApplication(sys.argv)
+    app.setApplicationName("EdhersanOS App Manager")
+    app.setStyleSheet(LIQUID_GLASS_QSS)
+    window = AppManagerWindow(initial_tab)
+    window.show()
+    return app.exec()
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="EdhersanOS Liquid Glass App Manager (PyQt6)"
+    )
+    parser.add_argument(
+        "--tab",
+        choices=("utiles", "gaming"),
+        default="utiles",
+        help="Initial catalog tab to display.",
+    )
+    parser.add_argument(
+        "--run",
+        nargs="+",
+        metavar="APP_ID",
+        help="Install or configure the specified app IDs in terminal mode.",
+    )
+    parser.add_argument(
+        "--list",
+        action="store_true",
+        help="List all catalog applications without launching the GUI.",
+    )
+    args = parser.parse_args(argv)
+
+    if args.list:
+        return list_catalog()
+    if args.run:
+        return run_install(args.run)
+    return run_gui(args.tab)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

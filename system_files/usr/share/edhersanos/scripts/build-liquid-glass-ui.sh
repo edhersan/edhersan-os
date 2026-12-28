@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# EdhersanOS (Dreamland) — Liquid Glass UI builder for Fedora 45 Plasma 6
+# Clones, builds, and installs into /usr:
+#   - Darkly (Bali10050/Darkly)
+#   - kwin-effects-glass (4v3ngR/kwin-effects-glass)
+#   - Plasma Control Centre (cesarconte/plasma-control-center)
+#   - Andromeda Launcher (EliverLara/AndromedaLauncher)
+#   - Panel Colorizer (luisbocanegra/plasma-panel-colorizer)
+
+PLASMOIDS_ONLY=false
+SKIP_DEPS=false
+JOBS="$(nproc 2>/dev/null || echo 4)"
+
+usage() {
+    cat <<'EOF'
+EdhersanOS — Liquid Glass UI Builder
+
+Usage:
+  sudo /usr/share/edhersanos/scripts/build-liquid-glass-ui.sh [OPTIONS]
+
+Options:
+  --plasmoids-only   Install only QML plasmoids (skip C++ builds & devel deps).
+  --skip-deps        Skip installing Fedora 45 build dependencies via dnf5.
+  --jobs <N>         Number of parallel build jobs (default: nproc).
+  -h, --help         Show this help message and exit.
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --plasmoids-only)
+            PLASMOIDS_ONLY=true
+            shift
+            ;;
+        --skip-deps)
+            SKIP_DEPS=true
+            shift
+            ;;
+        --jobs)
+            JOBS="$2"
+            shift 2
+            ;;
+        --jobs=*)
+            JOBS="${1#*=}"
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "ERROR: Unknown option: $1" >&2
+            usage >&2
+            exit 1
+            ;;
+    esac
+done
+
+if [[ "${EUID}" -ne 0 ]]; then
+    echo "ERROR: This script must be run as root (use sudo)." >&2
+    exit 1
+fi
+
+if [[ "${PLASMOIDS_ONLY}" == "false" && "${SKIP_DEPS}" == "false" ]]; then
+    echo ">> Installing Fedora 45 Plasma 6 / Qt6 / KF6 / KWin build dependencies..."
+    dnf5 install -y --skip-unavailable \
+        git \
+        cmake \
+        ninja-build \
+        gcc-c++ \
+        extra-cmake-modules \
+        qt6-qtbase-devel \
+        qt6-qtdeclarative-devel \
+        qt6-qtsvg-devel \
+        kf6-kcmutils-devel \
+        kf6-kcolorscheme-devel \
+        kf6-kconfig-devel \
+        kf6-kconfigwidgets-devel \
+        kf6-kcoreaddons-devel \
+        kf6-kdecoration-devel \
+        kf6-kguiaddons-devel \
+        kf6-ki18n-devel \
+        kf6-kiconthemes-devel \
+        kf6-kirigami-devel \
+        kf6-kwindowsystem-devel \
+        kwin-devel \
+        libplasma-devel \
+        plasma-workspace-devel \
+        gettext \
+        python3
+fi
+
+WORKDIR="$(mktemp -d -t edhersanos-ui-XXXXXX)"
+cleanup() {
+    rm -rf "${WORKDIR}"
+}
+trap cleanup EXIT
+
+cmake_build_install() {
+    local name="$1"
+    local repo="$2"
+    shift 2
+    local src="${WORKDIR}/${name}"
+    echo ""
+    echo ">> Building ${name} (${repo})..."
+    if ! git clone --depth=1 "${repo}" "${src}"; then
+        echo "WARNING: Could not clone ${repo}; skipping ${name}." >&2
+        return 0
+    fi
+    mkdir -p "${src}/build"
+    if cmake -S "${src}" -B "${src}/build" \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCMAKE_BUILD_TYPE=Release \
+        "$@" \
+        && cmake --build "${src}/build" --parallel "${JOBS}" \
+        && cmake --install "${src}/build"; then
+        echo "[OK] Installed ${name}."
+    else
+        echo "WARNING: Failed building ${name}; continuing." >&2
+    fi
+}
+
+install_andromeda() {
+    local src="${WORKDIR}/AndromedaLauncher"
+    echo ""
+    echo ">> Installing AndromedaLauncher (EliverLara/AndromedaLauncher)..."
+    if git clone --depth=1 https://github.com/EliverLara/AndromedaLauncher.git "${src}"; then
+        local target="/usr/share/plasma/plasmoids/AndromedaLauncher"
+        rm -rf "${target}"
+        mkdir -p /usr/share/plasma/plasmoids
+        if [[ -d "${src}/package" ]]; then
+            cp -a "${src}/package" "${target}"
+        else
+            cp -a "${src}" "${target}"
+            rm -rf "${target}/.git"
+        fi
+        chmod -R a+rX "${target}"
+        echo "[OK] Installed AndromedaLauncher to ${target}."
+    else
+        echo "WARNING: Could not clone AndromedaLauncher." >&2
+    fi
+}
+
+# QML plasmoids
+install_andromeda
+
+if [[ "${PLASMOIDS_ONLY}" == "true" ]]; then
+    echo ""
+    echo ">> Plasmoids-only mode complete."
+    exit 0
+fi
+
+# C++ Plasma 6 / KWin Liquid Glass components
+cmake_build_install "Darkly" "https://github.com/Bali10050/Darkly.git" \
+    -DBUILD_QT5=OFF -DBUILD_QT6=ON
+
+cmake_build_install "kwin-effects-glass" "https://github.com/4v3ngR/kwin-effects-glass.git"
+
+cmake_build_install "plasma-control-center" "https://github.com/cesarconte/plasma-control-center.git"
+
+cmake_build_install "plasma-panel-colorizer" "https://github.com/luisbocanegra/plasma-panel-colorizer.git"
+
+echo ""
+echo "============================================================"
+echo " Liquid Glass UI components build finished."
+echo " Run 'edhersan apply-theme' in Plasma and log out/in to apply."
+echo "============================================================"

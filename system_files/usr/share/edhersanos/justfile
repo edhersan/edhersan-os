@@ -7,13 +7,17 @@ alias apply-edhersan-grub := update-multiboot
 default:
     @just --justfile {{justfile()}} --list
 
-# Launch the graphical EdhersanOS optional apps installer (kdialog + konsole)
+# Launch the PyQt6 Liquid Glass App Manager on the "Apps útiles" tab
 apps-utiles:
-    /usr/bin/edhersan-apps-utiles
+    /usr/bin/edhersan-app-manager --tab utiles
 
-# Launch the graphical EdhersanOS optional gaming apps installer (kdialog + konsole)
+# Launch the PyQt6 Liquid Glass App Manager on the "Apps Gaming" tab
 apps-gaming:
-    /usr/bin/edhersan-apps-gaming
+    /usr/bin/edhersan-app-manager --tab gaming
+
+# Clone, compile, and install Liquid Glass UI C++ plugins and plasmoids (Darkly, kwin-effects-glass, Control Centre, Andromeda, Panel Colorizer)
+rebuild-ui *flags="":
+    sudo /usr/share/edhersanos/scripts/build-liquid-glass-ui.sh {{flags}}
 
 # Re-run os-prober and update GRUB theme and multiboot entries (Windows / other Linux distros)
 update-multiboot:
@@ -38,7 +42,7 @@ fix-dualboot-clock mode="local":
             ;;
     esac
 
-# Apply EdhersanOS visual identity (shell, Starship, Fastfetch, Konsole, avatar, KDE Look & Feel & wallpaper)
+# Apply EdhersanOS visual identity (shell, Starship, Fastfetch, Konsole, Darkly, KWin Liquid Glass, avatar, Look & Feel & wallpaper)
 apply-theme:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -65,6 +69,8 @@ apply-theme:
     copy_with_backup /etc/skel/.config/starship.toml "${HOME}/.config/starship.toml"
     copy_with_backup /etc/skel/.config/fastfetch/config.jsonc "${HOME}/.config/fastfetch/config.jsonc"
     copy_with_backup /etc/skel/.config/kdeglobals "${HOME}/.config/kdeglobals"
+    copy_with_backup /etc/skel/.config/kwinrc "${HOME}/.config/kwinrc"
+    copy_with_backup /etc/skel/.config/darklyrc "${HOME}/.config/darklyrc"
     copy_with_backup /etc/skel/.local/share/konsole/EdhersanOS.colorscheme "${HOME}/.local/share/konsole/EdhersanOS.colorscheme"
     copy_with_backup /etc/skel/.local/share/konsole/EdhersanOS.profile "${HOME}/.local/share/konsole/EdhersanOS.profile"
     copy_with_backup /etc/skel/.config/konsolerc "${HOME}/.config/konsolerc"
@@ -77,6 +83,16 @@ apply-theme:
         kwriteconfig6 --file kdeglobals --group General --key ColorScheme "EdhersanOS" || true
         kwriteconfig6 --file kdeglobals --group General --key fixed "JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1" || true
         kwriteconfig6 --file ksplashrc --group KSplash --key Theme "org.edhersanos.desktop" || true
+
+        if [[ -f /usr/lib64/qt6/plugins/styles/darkly6.so || -f /usr/lib64/qt6/plugins/styles/darkly.so ]]; then
+            kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle "Darkly" || true
+            kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library "org.kde.darkly" || true
+            kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "Darkly" || true
+        else
+            echo "INFO: Darkly style not built yet; using Breeze fallback. Run 'edhersan rebuild-ui' to enable Liquid Glass plugins."
+            kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle "Breeze" || true
+            kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library "org.kde.breeze" || true
+        fi
     fi
 
     if [[ -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" ]]; then
@@ -88,6 +104,9 @@ apply-theme:
         fi
         if command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
             plasma-apply-wallpaperimage /usr/share/wallpapers/EdhersanOS || true
+        fi
+        if command -v qdbus6 >/dev/null 2>&1; then
+            qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
         fi
     else
         echo "No active graphical KDE session detected; re-run 'edhersan apply-theme' inside Plasma to apply the Look & Feel, color scheme, and wallpaper."

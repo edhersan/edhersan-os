@@ -1,6 +1,7 @@
 [KDE]
 LookAndFeelPackage=org.edhersanos.desktop
 ColorScheme=EdhersanOS
+widgetStyle=Darkly
 
 [General]
 ColorScheme=EdhersanOS

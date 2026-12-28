@@ -10,6 +10,7 @@ SYSTEM_FILES_DIR="${REPO_ROOT}/system_files"
 
 WITH_NVIDIA=false
 NVIDIA_MODE="open"
+BUILD_UI=false
 SKIP_BRAVE=false
 SKIP_FONTS=false
 SKIP_GRUB=false
@@ -27,6 +28,9 @@ Options:
                             (uses open kernel modules by default).
   --nvidia-proprietary      When combined with --with-nvidia, use proprietary
                             NVIDIA kernel modules instead of open modules.
+  --build-ui                Clone, compile, and install Liquid Glass UI C++ plugins
+                            and plasmoids (Darkly, kwin-effects-glass, Andromeda,
+                            Plasma Control Centre, Panel Colorizer).
   --skip-brave              Skip adding the Brave Browser repository/package.
   --skip-fonts              Skip downloading JetBrainsMono Nerd Font.
   --skip-grub               Skip running configure-grub-multiboot.sh immediately
@@ -44,6 +48,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --nvidia-proprietary)
             NVIDIA_MODE="proprietary"
+            shift
+            ;;
+        --build-ui)
+            BUILD_UI=true
             shift
             ;;
         --skip-brave)
@@ -120,6 +128,10 @@ fi
 echo ">> Installing base EdhersanOS packages via dnf5..."
 dnf5 install -y --skip-unavailable \
     just \
+    python3-pyqt6 \
+    qt6-qtsvg \
+    playerctl \
+    brightnessctl \
     kdialog \
     konsole \
     fish \
@@ -200,9 +212,11 @@ fi
 # Enforce ownership and permissions
 for exe in \
     /usr/bin/edhersan \
+    /usr/bin/edhersan-app-manager \
     /usr/bin/edhersan-apps-utiles \
     /usr/bin/edhersan-apps-gaming \
-    /usr/libexec/edhersanos/configure-grub-multiboot.sh; do
+    /usr/libexec/edhersanos/configure-grub-multiboot.sh \
+    /usr/share/edhersanos/scripts/build-liquid-glass-ui.sh; do
     if [[ -f "${exe}" ]]; then
         chown root:root "${exe}"
         chmod 0755 "${exe}"
@@ -214,12 +228,24 @@ for cfg in \
     /usr/share/applications/edhersanos-apps-utiles.desktop \
     /usr/share/applications/edhersanos-apps-gaming.desktop \
     /usr/lib/systemd/system/edhersan-grub-multiboot.service \
-    /usr/share/sddm/themes/breeze/theme.conf.user; do
+    /usr/share/sddm/themes/breeze/theme.conf.user \
+    /etc/xdg/kwinrc \
+    /etc/xdg/darklyrc \
+    /usr/share/edhersanos/panel-colorizer/edhersanos-liquid-glass-top.json \
+    /usr/share/edhersanos/panel-colorizer/edhersanos-liquid-glass-dock.json \
+    /usr/share/plasma/plasmoids/org.edhersanos.controlcenter/metadata.json; do
     if [[ -f "${cfg}" ]]; then
         chown root:root "${cfg}"
         chmod 0644 "${cfg}"
     fi
 done
+
+if [[ "${BUILD_UI}" == "true" ]]; then
+    echo ">> Building Liquid Glass UI C++ plugins and plasmoids (--build-ui)..."
+    /usr/share/edhersanos/scripts/build-liquid-glass-ui.sh
+else
+    echo ">> Skipping C++ Liquid Glass UI build (pass --build-ui or run 'edhersan rebuild-ui' later)."
+fi
 
 # 9. System branding and defaults
 echo ">> Configuring Fish default shell for new users..."
@@ -326,9 +352,10 @@ echo "============================================================"
 echo " EdhersanOS (Dreamland) applied successfully!"
 echo "============================================================"
 echo "Next steps (as your normal user inside KDE Plasma):"
-echo "  edhersan apply-theme        # Apply KDE Look & Feel, wallpaper, Fish, Starship & Konsole"
-echo "  edhersan apps-utiles        # Open optional developer/productivity apps installer"
-echo "  edhersan apps-gaming        # Open optional gaming apps & emulators installer"
+echo "  edhersan apply-theme        # Apply KDE Look & Feel, Darkly, KWin Liquid Glass & wallpaper"
+echo "  edhersan rebuild-ui         # Build/install Darkly, kwin-effects-glass, Andromeda, Control Centre & Panel Colorizer"
+echo "  edhersan apps-utiles        # Open Liquid Glass App Manager (Apps útiles tab)"
+echo "  edhersan apps-gaming        # Open Liquid Glass App Manager (Apps Gaming tab)"
 echo "  edhersan install-nvidia     # Install NVIDIA drivers (if not passed --with-nvidia)"
 echo "  edhersan update-multiboot   # Re-scan Windows / other Linux OS entries for GRUB"
 echo "  edhersan fix-dualboot-clock # Set RTC to local time for Windows dual-boot"

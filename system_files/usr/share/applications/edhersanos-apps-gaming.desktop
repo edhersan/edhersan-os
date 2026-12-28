@@ -3,6 +3,6 @@ Type=Application
 Name=Apps Gaming
 Comment=Instala launchers, Proton, emuladores y herramientas gaming opcionales en EdhersanOS
 Icon=edhersanos
-Exec=/usr/bin/edhersan-apps-gaming
+Exec=/usr/bin/edhersan-app-manager --tab gaming
 Categories=Game;Utility;
 Terminal=false

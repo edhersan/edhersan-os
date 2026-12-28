@@ -1,0 +1,61 @@
+{
+  "global": {
+    "nativePanelBackground": {
+      "enabled": false,
+      "opacity": 0
+    },
+    "blurBehind": true,
+    "panel": {
+      "backgroundColor": {
+        "enabled": true,
+        "custom": "#151824",
+        "alpha": 0.62
+      },
+      "border": {
+        "enabled": true,
+        "width": 1,
+        "color": {
+          "custom": "#bedafa",
+          "alpha": 0.30
+        }
+      },
+      "radius": {
+        "enabled": true,
+        "corner": {
+          "topLeft": 14,
+          "topRight": 14,
+          "bottomLeft": 14,
+          "bottomRight": 14
+        }
+      },
+      "shadow": {
+        "background": {
+          "enabled": true,
+          "size": 12,
+          "color": {
+            "custom": "#000000",
+            "alpha": 0.38
+          }
+        }
+      },
+      "padding": {
+        "enabled": true,
+        "side": {
+          "left": 8,
+          "right": 8,
+          "top": 2,
+          "bottom": 2
+        }
+      },
+      "margin": {
+        "enabled": true,
+        "side": {
+          "left": 8,
+          "right": 8,
+          "top": 4,
+          "bottom": 0
+        }
+      }
+    }
+  }
+}

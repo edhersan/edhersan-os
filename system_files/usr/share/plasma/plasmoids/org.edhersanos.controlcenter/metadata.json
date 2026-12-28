@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "edhersan@users.noreply.github.com",
+                "Name": "EdhersanOS"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Liquid Glass Control Centre for EdhersanOS (Wi-Fi, Bluetooth, Night Light, DND, Audio, Brightness, Media, Preferences & Power).",
+        "Icon": "preferences-system",
+        "Id": "org.edhersanos.controlcenter",
+        "License": "GPL-2.0-or-later",
+        "Name": "EdhersanOS Control Centre",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
