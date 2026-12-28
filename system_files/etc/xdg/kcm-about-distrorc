@@ -1,5 +1,6 @@
 [General]
 Name=EdhersanOS
+Version=45 (Dreamland)
 LogoPath=/usr/share/edhersanos/logo.png
 Website=https://github.com/edhersan/edhersan-os
 Variant=DEV-WORLD Edition

@@ -1,4 +1,5 @@
-# EdhersanOS (Dreamland) — Mutable Fedora KDE Plasma Live ISO Kickstart
+# EdhersanOS (Dreamland) — Mutable Fedora 45 KDE Plasma Live ISO Kickstart
+# Target release: Fedora 45 (--releasever=45)
 # Build with: sudo ./scripts/build-live-iso.sh
 # Validate with: ksvalidator kickstart/edhersanos-dreamland.ks
 #
@@ -26,7 +27,8 @@ part / --size 12288 --fstype ext4
 
 bootloader --timeout=5 --append="rhgb quiet"
 
-# Repositories: Fedora official + RPM Fusion (Free & Nonfree)
+# Repositories: Fedora Everything (45), Updates (45), and RPM Fusion Free/Nonfree (45)
+# $releasever is pinned to 45 by scripts/build-live-iso.sh (--releasever=45).
 url --mirrorlist=https://mirrors.fedoraproject.org/mirrorlist?repo=fedora-$releasever&arch=$basearch
 repo --name=updates --mirrorlist=https://mirrors.fedoraproject.org/mirrorlist?repo=updates-released-f$releasever&arch=$basearch
 repo --name=rpmfusion-free --mirrorlist=https://mirrors.rpmfusion.org/mirrorlist?repo=free-fedora-$releasever&arch=$basearch
@@ -176,14 +178,20 @@ set_os_release_key() {
     fi
 }
 
-FEDORA_VER="$(rpm -E %fedora)"
+FEDORA_VER="$(rpm -E %fedora 2>/dev/null || echo 45)"
+if [[ -z "${FEDORA_VER}" || "${FEDORA_VER}" == "%fedora" ]]; then
+    FEDORA_VER="45"
+fi
+
 if [[ -f /usr/lib/os-release ]]; then
     set_os_release_key NAME '"EdhersanOS"'
-    set_os_release_key PRETTY_NAME '"EdhersanOS"'
+    set_os_release_key PRETTY_NAME "\"EdhersanOS ${FEDORA_VER} (Dreamland)\""
     set_os_release_key ID 'edhersanos'
     set_os_release_key ID_LIKE '"fedora"'
     set_os_release_key VARIANT '"EdhersanOS"'
     set_os_release_key VARIANT_ID '"edhersanos"'
+    set_os_release_key VERSION "\"${FEDORA_VER} (Dreamland)\""
+    set_os_release_key VERSION_ID "${FEDORA_VER}"
     set_os_release_key VERSION_CODENAME '"Dreamland"'
     set_os_release_key CPE_NAME "\"cpe:/o:edhersan:edhersanos:${FEDORA_VER}\""
     set_os_release_key IMAGE_ID '"edhersan-os"'
@@ -193,6 +201,14 @@ if [[ -f /usr/lib/os-release ]]; then
     set_os_release_key DOCUMENTATION_URL '"https://github.com/edhersan/edhersan-os"'
     set_os_release_key SUPPORT_URL '"https://github.com/edhersan/edhersan-os/issues"'
     set_os_release_key BUG_REPORT_URL '"https://github.com/edhersan/edhersan-os/issues"'
+fi
+
+if [[ -f /etc/xdg/kcm-about-distrorc ]]; then
+    if grep -q '^Version=' /etc/xdg/kcm-about-distrorc; then
+        sed -i "s|^Version=.*|Version=${FEDORA_VER} (Dreamland)|" /etc/xdg/kcm-about-distrorc
+    else
+        sed -i "/^\[General\]/a Version=${FEDORA_VER} (Dreamland)" /etc/xdg/kcm-about-distrorc
+    fi
 fi
 
 # Wallpaper symlinks

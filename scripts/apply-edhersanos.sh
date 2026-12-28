@@ -98,9 +98,13 @@ echo "============================================================"
 echo " EdhersanOS (Dreamland) — Mutable Fedora KDE Setup"
 echo "============================================================"
 
-# 1. Detect Fedora version
+# 1. Detect Fedora version dynamically (target: Fedora 45)
+TARGET_FEDORA_VER="45"
 FEDORA_VER="$(rpm -E %fedora)"
-echo ">> Detected Fedora version: ${FEDORA_VER}"
+echo ">> Detected Fedora version: ${FEDORA_VER} (target: Fedora ${TARGET_FEDORA_VER})"
+if [[ "${FEDORA_VER}" != "${TARGET_FEDORA_VER}" ]]; then
+    echo ">> NOTE: EdhersanOS targets Fedora ${TARGET_FEDORA_VER}; continuing dynamically with Fedora ${FEDORA_VER}."
+fi
 
 # 2. Enable RPM Fusion (Free + Nonfree)
 if ! rpm -q rpmfusion-free-release >/dev/null 2>&1 || ! rpm -q rpmfusion-nonfree-release >/dev/null 2>&1; then
@@ -230,11 +234,13 @@ fi
 echo ">> Updating /usr/lib/os-release branding..."
 if [[ -f /usr/lib/os-release ]]; then
     set_os_release_key NAME '"EdhersanOS"'
-    set_os_release_key PRETTY_NAME '"EdhersanOS"'
+    set_os_release_key PRETTY_NAME "\"EdhersanOS ${FEDORA_VER} (Dreamland)\""
     set_os_release_key ID 'edhersanos'
     set_os_release_key ID_LIKE '"fedora"'
     set_os_release_key VARIANT '"EdhersanOS"'
     set_os_release_key VARIANT_ID '"edhersanos"'
+    set_os_release_key VERSION "\"${FEDORA_VER} (Dreamland)\""
+    set_os_release_key VERSION_ID "${FEDORA_VER}"
     set_os_release_key VERSION_CODENAME '"Dreamland"'
     set_os_release_key CPE_NAME "\"cpe:/o:edhersan:edhersanos:${FEDORA_VER}\""
     set_os_release_key IMAGE_ID '"edhersan-os"'
@@ -244,6 +250,14 @@ if [[ -f /usr/lib/os-release ]]; then
     set_os_release_key DOCUMENTATION_URL '"https://github.com/edhersan/edhersan-os"'
     set_os_release_key SUPPORT_URL '"https://github.com/edhersan/edhersan-os/issues"'
     set_os_release_key BUG_REPORT_URL '"https://github.com/edhersan/edhersan-os/issues"'
+fi
+
+if [[ -f /etc/xdg/kcm-about-distrorc ]]; then
+    if grep -q '^Version=' /etc/xdg/kcm-about-distrorc; then
+        sed -i "s|^Version=.*|Version=${FEDORA_VER} (Dreamland)|" /etc/xdg/kcm-about-distrorc
+    else
+        sed -i "/^\[General\]/a Version=${FEDORA_VER} (Dreamland)" /etc/xdg/kcm-about-distrorc
+    fi
 fi
 
 echo ">> Configuring wallpaper symlinks..."

@@ -1,6 +1,6 @@
 # EdhersanOS — Dreamland
 
-Entorno de escritorio personal **mutable** basado en **Fedora KDE Plasma (`dnf5`)**, diseñado con identidad visual propia estilo JRPG 16-bit oscuro (**DEV-WORLD**) para tres pilares: **programación**, **estudio** y **gaming**.
+Entorno de escritorio personal **mutable** basado en **Fedora 45 KDE Plasma (`dnf5`)**, diseñado con identidad visual propia estilo JRPG 16-bit oscuro (**DEV-WORLD**) para tres pilares: **programación**, **estudio** y **gaming**.
 
 > La versión anterior basada en contenedor inmutable quedó respaldada en la rama local `archive/immutable-bootc`.
 
@@ -28,7 +28,7 @@ El script es idempotente: habilita **RPM Fusion (Free + Nonfree)** y **Flathub**
 ```bash
 sudo ./scripts/build-live-iso.sh
 ```
-Definida en [kickstart/edhersanos-dreamland.ks](kickstart/edhersanos-dreamland.ks) para `livemedia-creator --make-iso --no-virt` (`lorax-lmc-novirt`, `pykickstart`, `squashfs-tools`, `xorriso`, `rsync`).
+Definida en [kickstart/edhersanos-dreamland.ks](kickstart/edhersanos-dreamland.ks) para `livemedia-creator --make-iso --no-virt` con `--releasever=45` por defecto (`lorax-lmc-novirt`, `pykickstart`, `squashfs-tools`, `xorriso`, `rsync`).
 - Incluye repos oficiales de Fedora + RPM Fusion + Flathub.
 - Instala en disco con **UEFI/GPT** y **Btrfs** estándar de Anaconda Live.
 - No integra drivers NVIDIA dentro de la ISO Live para garantizar arranque limpio en máquinas virtuales (VMware/QEMU); pueden instalarse después con `edhersan install-nvidia`.

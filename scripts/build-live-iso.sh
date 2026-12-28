@@ -13,7 +13,7 @@ KS_FILE="${REPO_ROOT}/kickstart/edhersanos-dreamland.ks"
 SYSTEM_FILES_DIR="${REPO_ROOT}/system_files"
 STAGE_ROOT="/tmp/edhersanos-src"
 
-RELEASEVER="42"
+RELEASEVER="${RELEASEVER:-45}"
 OUTPUT_DIR="${REPO_ROOT}/output"
 ISO_NAME="edhersanOS-dreamland.iso"
 VOLID="EdhersanOS-Dreamland"
@@ -27,7 +27,7 @@ Usage:
   sudo ./scripts/build-live-iso.sh [OPTIONS]
 
 Options:
-  --releasever <ver>   Fedora release version (default: 42).
+  --releasever <ver>   Fedora release version (default: 45, or RELEASEVER env var).
   --output <dir>       Output directory for the ISO (default: ./output).
   --iso-name <name>    ISO filename (default: edhersanOS-dreamland.iso).
   --volid <volid>      ISO volume ID (default: EdhersanOS-Dreamland).
@@ -41,6 +41,10 @@ while [[ $# -gt 0 ]]; do
         --releasever)
             RELEASEVER="$2"
             shift 2
+            ;;
+        --releasever=*)
+            RELEASEVER="${1#*=}"
+            shift
             ;;
         --output)
             OUTPUT_DIR="$2"
@@ -95,9 +99,40 @@ if [[ "${#MISSING_CMDS[@]}" -gt 0 ]]; then
     exit 1
 fi
 
+# Warn if host OS does not match target Fedora release when using --no-virt
+HOST_ID=""
+HOST_VER=""
+if [[ -r /etc/os-release ]]; then
+    # shellcheck disable=SC1091
+    HOST_ID="$(. /etc/os-release && echo "${ID:-}")"
+    # shellcheck disable=SC1091
+    HOST_VER="$(. /etc/os-release && echo "${VERSION_ID:-}")"
+fi
+if [[ -z "${HOST_VER}" ]] && command -v rpm >/dev/null 2>&1; then
+    RPM_FEDORA="$(rpm -E %fedora 2>/dev/null || true)"
+    if [[ -n "${RPM_FEDORA}" && "${RPM_FEDORA}" != "%fedora" ]]; then
+        HOST_VER="${RPM_FEDORA}"
+    fi
+fi
+
+if [[ "${HOST_ID}" != "fedora" || "${HOST_VER}" != "${RELEASEVER}" ]]; then
+    echo "============================================================" >&2
+    echo " WARNING: Host mismatch detected for livemedia-creator --no-virt" >&2
+    echo "   Target release: Fedora ${RELEASEVER}" >&2
+    echo "   Detected host:  ${HOST_ID:-unknown} ${HOST_VER:-unknown}" >&2
+    echo "   livemedia-creator --no-virt requires a matching Fedora ${RELEASEVER}" >&2
+    echo "   environment to avoid package/anaconda incompatibilities." >&2
+    echo "   Recommended: build inside mock or a Fedora ${RELEASEVER} host/VM/container:" >&2
+    echo "     mock -r fedora-${RELEASEVER}-x86_64 --init" >&2
+    echo "============================================================" >&2
+fi
+
 # Validate Kickstart syntax
-echo ">> Validating Kickstart: ${KS_FILE}"
-ksvalidator -v "F${RELEASEVER}" "${KS_FILE}"
+echo ">> Validating Kickstart: ${KS_FILE} (target: Fedora ${RELEASEVER})"
+if ! ksvalidator -v "F${RELEASEVER}" "${KS_FILE}" 2>/dev/null; then
+    echo ">> NOTE: Host pykickstart does not recognize -v F${RELEASEVER}; validating with default dialect..."
+    ksvalidator "${KS_FILE}"
+fi
 
 # Stage system_files/ for %post --nochroot
 RESULT_DIR="$(mktemp -d -t edhersanos-lmc-XXXXXX)"
@@ -121,7 +156,7 @@ LMC_CMD=(
     --volid "${VOLID}"
     --iso-only
     --iso-name "${ISO_NAME}"
-    --releasever "${RELEASEVER}"
+    "--releasever=${RELEASEVER}"
     --nomacboot
 )
 
