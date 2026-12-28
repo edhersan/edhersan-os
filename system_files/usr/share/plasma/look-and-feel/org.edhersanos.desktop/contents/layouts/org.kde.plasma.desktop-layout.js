@@ -8,6 +8,41 @@ function hasWidget(widgetId) {
         knownWidgetTypes.indexOf(widgetId) !== -1;
 }
 
+const presetBase = userDataPath() + "/.config/panel-colorizer/presets";
+const nativePanelBackground = { enabled: false, opacity: 0 };
+
+const topGlobalSettings = {
+    panel: {
+        enabled: true,
+        blurBehind: true,
+        backgroundColor: { enabled: true, custom: "#151824", alpha: 0.62 },
+        border: { enabled: true, width: 1, color: { custom: "#bedafa", alpha: 0.3 } },
+        radius: {
+            enabled: true,
+            corner: { topLeft: 14, topRight: 14, bottomLeft: 14, bottomRight: 14 }
+        },
+        shadow: { background: { enabled: true, size: 12, color: { custom: "#000000", alpha: 0.38 } } },
+        padding: { enabled: true, side: { left: 8, right: 8, top: 2, bottom: 2 } },
+        margin: { enabled: true, side: { left: 8, right: 8, top: 4, bottom: 0 } }
+    }
+};
+
+const dockGlobalSettings = {
+    panel: {
+        enabled: true,
+        blurBehind: true,
+        backgroundColor: { enabled: true, custom: "#151824", alpha: 0.58 },
+        border: { enabled: true, width: 1, color: { custom: "#bedafa", alpha: 0.34 } },
+        radius: {
+            enabled: true,
+            corner: { topLeft: 18, topRight: 18, bottomLeft: 18, bottomRight: 18 }
+        },
+        shadow: { background: { enabled: true, size: 18, color: { custom: "#000000", alpha: 0.45 } } },
+        padding: { enabled: true, side: { left: 10, right: 10, top: 4, bottom: 4 } },
+        margin: { enabled: true, side: { left: 0, right: 0, top: 0, bottom: 6 } }
+    }
+};
+
 // Remove all existing panels to avoid duplicating the default Plasma panel
 const existingPanels = panels();
 for (let i = existingPanels.length - 1; i >= 0; --i) {
@@ -73,10 +108,9 @@ if (hasWidget("luisbocanegra.panel.colorizer")) {
     topColorizer.currentConfigGroup = ["General"];
     topColorizer.writeConfig("isEnabled", true);
     topColorizer.writeConfig("hideWidget", true);
-    topColorizer.writeConfig(
-        "lastPreset",
-        "/usr/share/edhersanos/panel-colorizer/edhersanos-liquid-glass-top.json"
-    );
+    topColorizer.writeConfig("lastPreset", presetBase + "/edhersanos-liquid-glass-top");
+    topColorizer.writeConfig("globalSettings", JSON.stringify(topGlobalSettings));
+    topColorizer.writeConfig("nativePanelBackground", JSON.stringify(nativePanelBackground));
     topColorizer.reloadConfig();
 }
 
@@ -121,10 +155,9 @@ if (hasWidget("luisbocanegra.panel.colorizer")) {
     dockColorizer.currentConfigGroup = ["General"];
     dockColorizer.writeConfig("isEnabled", true);
     dockColorizer.writeConfig("hideWidget", true);
-    dockColorizer.writeConfig(
-        "lastPreset",
-        "/usr/share/edhersanos/panel-colorizer/edhersanos-liquid-glass-dock.json"
-    );
+    dockColorizer.writeConfig("lastPreset", presetBase + "/edhersanos-liquid-glass-dock");
+    dockColorizer.writeConfig("globalSettings", JSON.stringify(dockGlobalSettings));
+    dockColorizer.writeConfig("nativePanelBackground", JSON.stringify(nativePanelBackground));
     dockColorizer.reloadConfig();
 }
 

@@ -15,7 +15,11 @@ TopCornerRadius=14
 BottomCornerRadius=14
 MenuCornerRadius=12
 DockCornerRadius=18
-Include=edhersan-app-manager,konsole,dolphin,systemsettings,org.kde.konsole,org.kde.dolphin
+BlurMatching=true
+BlurNonMatching=false
+BlurMenus=true
+BlurDocks=true
+WindowClasses=edhersan-app-manager\nedhersanos-apps-utiles\nedhersanos-apps-gaming\norg.kde.konsole\norg.kde.dolphin\nsystemsettings
 
 [Effect-blur]
 BlurStrength=12

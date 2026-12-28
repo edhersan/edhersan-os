@@ -1,11 +1,12 @@
 {
-  "global": {
-    "nativePanelBackground": {
-      "enabled": false,
-      "opacity": 0
-    },
-    "blurBehind": true,
+  "nativePanelBackground": {
+    "enabled": false,
+    "opacity": 0
+  },
+  "globalSettings": {
     "panel": {
+      "enabled": true,
+      "blurBehind": true,
       "backgroundColor": {
         "enabled": true,
         "custom": "#151824",
@@ -16,7 +17,7 @@
         "width": 1,
         "color": {
           "custom": "#bedafa",
-          "alpha": 0.30
+          "alpha": 0.3
         }
       },
       "radius": {

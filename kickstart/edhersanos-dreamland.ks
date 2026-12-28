@@ -150,6 +150,8 @@ for cfg in \
     /etc/xdg/darklyrc \
     /usr/share/edhersanos/panel-colorizer/edhersanos-liquid-glass-top.json \
     /usr/share/edhersanos/panel-colorizer/edhersanos-liquid-glass-dock.json \
+    /etc/skel/.config/panel-colorizer/presets/edhersanos-liquid-glass-top/settings.json \
+    /etc/skel/.config/panel-colorizer/presets/edhersanos-liquid-glass-dock/settings.json \
     /usr/share/plasma/plasmoids/org.edhersanos.controlcenter/metadata.json; do
     if [[ -f "${cfg}" ]]; then
         chown root:root "${cfg}"

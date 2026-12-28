@@ -1279,7 +1279,7 @@ def run_gui(initial_tab: str) -> int:
     """Launch the PyQt6 Liquid Glass graphical App Manager."""
     try:
         from PyQt6.QtCore import QSize, Qt, QThread, pyqtSignal
-        from PyQt6.QtGui import QIcon, QPixmap
+        from PyQt6.QtGui import QGuiApplication, QIcon, QPixmap
         from PyQt6.QtWidgets import (
             QApplication,
             QButtonGroup,
@@ -1625,7 +1625,8 @@ def run_gui(initial_tab: str) -> int:
 
         def showEvent(self, event) -> None:  # type: ignore[override]
             super().showEvent(event)
-            _try_enable_kwin_blur(int(self.winId()))
+            if QGuiApplication.platformName() == "xcb":
+                _try_enable_kwin_blur(int(self.winId()))
 
         def mousePressEvent(self, event) -> None:  # type: ignore[override]
             if event.button() == Qt.MouseButton.LeftButton:
@@ -1726,7 +1727,13 @@ def run_gui(initial_tab: str) -> int:
                 subprocess.Popen(cmd)
 
     app = QApplication(sys.argv)
-    app.setApplicationName("EdhersanOS App Manager")
+    app.setApplicationName("edhersan-app-manager")
+    desktop_id = (
+        "edhersanos-apps-gaming"
+        if initial_tab == "gaming"
+        else "edhersanos-apps-utiles"
+    )
+    app.setDesktopFileName(desktop_id)
     app.setStyleSheet(LIQUID_GLASS_QSS)
     window = AppManagerWindow(initial_tab)
     window.show()

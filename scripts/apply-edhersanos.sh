@@ -233,12 +233,27 @@ for cfg in \
     /etc/xdg/darklyrc \
     /usr/share/edhersanos/panel-colorizer/edhersanos-liquid-glass-top.json \
     /usr/share/edhersanos/panel-colorizer/edhersanos-liquid-glass-dock.json \
+    /etc/skel/.config/panel-colorizer/presets/edhersanos-liquid-glass-top/settings.json \
+    /etc/skel/.config/panel-colorizer/presets/edhersanos-liquid-glass-dock/settings.json \
     /usr/share/plasma/plasmoids/org.edhersanos.controlcenter/metadata.json; do
     if [[ -f "${cfg}" ]]; then
         chown root:root "${cfg}"
         chmod 0644 "${cfg}"
     fi
 done
+
+# Mirror Panel Colorizer presets into built-in plasmoid preset directory if present
+PC_PRESETS_DIR="/usr/share/plasma/plasmoids/luisbocanegra.panel.colorizer/contents/ui/presets"
+if [[ -d "${PC_PRESETS_DIR}" ]]; then
+    for preset in edhersanos-liquid-glass-top edhersanos-liquid-glass-dock; do
+        src_json="/usr/share/edhersanos/panel-colorizer/${preset}.json"
+        if [[ -f "${src_json}" ]]; then
+            mkdir -p "${PC_PRESETS_DIR}/${preset}"
+            cp -a "${src_json}" "${PC_PRESETS_DIR}/${preset}/settings.json"
+            chmod 0644 "${PC_PRESETS_DIR}/${preset}/settings.json"
+        fi
+    done
+fi
 
 if [[ "${BUILD_UI}" == "true" ]]; then
     echo ">> Building Liquid Glass UI C++ plugins and plasmoids (--build-ui)..."

@@ -71,6 +71,8 @@ apply-theme:
     copy_with_backup /etc/skel/.config/kdeglobals "${HOME}/.config/kdeglobals"
     copy_with_backup /etc/skel/.config/kwinrc "${HOME}/.config/kwinrc"
     copy_with_backup /etc/skel/.config/darklyrc "${HOME}/.config/darklyrc"
+    copy_with_backup /etc/skel/.config/panel-colorizer/presets/edhersanos-liquid-glass-top/settings.json "${HOME}/.config/panel-colorizer/presets/edhersanos-liquid-glass-top/settings.json"
+    copy_with_backup /etc/skel/.config/panel-colorizer/presets/edhersanos-liquid-glass-dock/settings.json "${HOME}/.config/panel-colorizer/presets/edhersanos-liquid-glass-dock/settings.json"
     copy_with_backup /etc/skel/.local/share/konsole/EdhersanOS.colorscheme "${HOME}/.local/share/konsole/EdhersanOS.colorscheme"
     copy_with_backup /etc/skel/.local/share/konsole/EdhersanOS.profile "${HOME}/.local/share/konsole/EdhersanOS.profile"
     copy_with_backup /etc/skel/.config/konsolerc "${HOME}/.config/konsolerc"
@@ -83,6 +85,16 @@ apply-theme:
         kwriteconfig6 --file kdeglobals --group General --key ColorScheme "EdhersanOS" || true
         kwriteconfig6 --file kdeglobals --group General --key fixed "JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1" || true
         kwriteconfig6 --file ksplashrc --group KSplash --key Theme "org.edhersanos.desktop" || true
+
+        if [[ -f /usr/lib64/qt6/plugins/kwin/effects/plugins/glass.so || -f /usr/lib/qt6/plugins/kwin/effects/plugins/glass.so ]]; then
+            echo "INFO: kwin-effects-glass detected; enabling glass and disabling native blur."
+            kwriteconfig6 --file kwinrc --group Plugins --key glassEnabled "true" || true
+            kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled "false" || true
+        else
+            echo "INFO: kwin-effects-glass not built yet; keeping native KWin blur fallback. Run 'edhersan rebuild-ui' to enable Glass."
+            kwriteconfig6 --file kwinrc --group Plugins --key glassEnabled "false" || true
+            kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled "true" || true
+        fi
 
         if [[ -f /usr/lib64/qt6/plugins/styles/darkly6.so || -f /usr/lib64/qt6/plugins/styles/darkly.so ]]; then
             kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle "Darkly" || true

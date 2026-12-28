@@ -162,6 +162,20 @@ cmake_build_install "plasma-control-center" "https://github.com/cesarconte/plasm
 
 cmake_build_install "plasma-panel-colorizer" "https://github.com/luisbocanegra/plasma-panel-colorizer.git"
 
+# Mirror EdhersanOS presets into Panel Colorizer built-in preset directory
+PC_PRESETS_DIR="/usr/share/plasma/plasmoids/luisbocanegra.panel.colorizer/contents/ui/presets"
+if [[ -d "${PC_PRESETS_DIR}" ]]; then
+    for preset in edhersanos-liquid-glass-top edhersanos-liquid-glass-dock; do
+        src_json="/usr/share/edhersanos/panel-colorizer/${preset}.json"
+        if [[ -f "${src_json}" ]]; then
+            mkdir -p "${PC_PRESETS_DIR}/${preset}"
+            cp -a "${src_json}" "${PC_PRESETS_DIR}/${preset}/settings.json"
+            chmod 0644 "${PC_PRESETS_DIR}/${preset}/settings.json"
+            echo "[OK] Installed Panel Colorizer preset: ${preset}"
+        fi
+    done
+fi
+
 echo ""
 echo "============================================================"
 echo " Liquid Glass UI components build finished."
