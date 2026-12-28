@@ -61,7 +61,7 @@ if [[ -n "${THEME_PATH}" ]]; then
     set_grub_key "GRUB_THEME" "\"${THEME_PATH}\""
 fi
 
-# Disable Fedora Atomic hidden-menu behavior in grubenv
+# Disable Fedora hidden-menu behavior in grubenv
 if command -v grub2-editenv >/dev/null 2>&1; then
     grub2-editenv - set menu_auto_hide=0
     grub2-editenv - unset menu_show_once || true

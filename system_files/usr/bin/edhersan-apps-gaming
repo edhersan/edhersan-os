@@ -67,18 +67,6 @@ label_for_id() {
     esac
 }
 
-needs_rpm_install() {
-    case "$1" in
-        gamemode)
-            ! command -v gamemoderun >/dev/null 2>&1 && ! is_rpm_installed gamemode
-            ;;
-        steamdevices)
-            ! steam_devices_present
-            ;;
-        *) return 1 ;;
-    esac
-}
-
 run_gui() {
     if ! command -v kdialog >/dev/null 2>&1; then
         echo "ERROR: kdialog no está disponible." >&2
@@ -118,23 +106,14 @@ run_gui() {
     read -r -a selected <<< "$raw_selection"
 
     local summary=""
-    local need_reboot=false
     local id
     for id in "${selected[@]}"; do
         summary+="  • $(label_for_id "$id")"$'\n'
-        if needs_rpm_install "$id"; then
-            need_reboot=true
-        fi
     done
-
-    local reboot_note=""
-    if [[ "$need_reboot" == "true" ]]; then
-        reboot_note=$'\n\nAviso: Al menos un paquete de sistema faltante usará rpm-ostree y requerirá reiniciar para completarse.'
-    fi
 
     kdialog \
         --title "Confirmar instalación — EdhersanOS Gaming" \
-        --yesno "Se instalarán o verificarán los siguientes elementos:\n\n${summary}${reboot_note}\n\n¿Deseas continuar?" \
+        --yesno "Se instalarán o verificarán los siguientes elementos:\n\n${summary}\n¿Deseas continuar?" \
         || exit 0
 
     if command -v konsole >/dev/null 2>&1; then
@@ -195,7 +174,7 @@ run_install() {
         esac
     done
 
-    echo "--- Fase 1: Flatpaks, permisos y verificación sin reinicio ---"
+    echo "--- Fase 1: Flatpaks y permisos ---"
 
     local touched_flatpak=false
     if [[ "${#flatpaks[@]}" -gt 0 || "$do_mangohud" == "true" ]]; then
@@ -230,6 +209,9 @@ run_install() {
 
     # MangoHud VulkanLayer para Flatpak (detectando ramas activas de org.freedesktop.Platform)
     if [[ "$do_mangohud" == "true" ]]; then
+        if ! is_rpm_installed mangohud; then
+            rpms+=("mangohud")
+        fi
         touched_flatpak=true
         echo ""
         echo ">> Instalando org.freedesktop.Platform.VulkanLayer.MangoHud para Flatpak..."
@@ -284,6 +266,7 @@ run_install() {
     fi
 
     # Steam Devices / reglas udev para mandos
+    local installed_steamdevices=false
     if [[ "$do_steamdevices" == "true" ]]; then
         echo ""
         echo ">> Verificando reglas udev de mandos (game-devices-udev / steam-devices)..."
@@ -295,20 +278,22 @@ run_install() {
             fi
         else
             rpms+=("game-devices-udev")
+            installed_steamdevices=true
         fi
     fi
 
-    # Fase 2: paquetes de sistema faltantes en una única transacción rpm-ostree
-    local ostree_ok=false
+    # Fase 2: paquetes de sistema faltantes (dnf5 — disponibles al instante, sin reinicio)
     if [[ "${#rpms[@]}" -gt 0 ]]; then
         echo ""
-        echo "--- Fase 2: Paquetes de sistema faltantes (rpm-ostree) ---"
-        echo ">> Ejecutando: sudo rpm-ostree install --idempotent ${rpms[*]}"
-        if sudo rpm-ostree install --idempotent "${rpms[@]}"; then
-            record_ok "rpm-ostree completado: ${rpms[*]} (requiere reinicio)"
-            ostree_ok=true
+        echo "--- Fase 2: Paquetes de sistema faltantes (dnf5) ---"
+        echo ">> Ejecutando: sudo dnf5 install -y ${rpms[*]}"
+        if sudo dnf5 install -y "${rpms[@]}"; then
+            record_ok "Paquetes RPM instalados con dnf5: ${rpms[*]}"
+            if [[ "$installed_steamdevices" == "true" ]]; then
+                sudo udevadm control --reload-rules && sudo udevadm trigger || true
+            fi
         else
-            record_fail "Falló rpm-ostree install: ${rpms[*]}"
+            record_fail "Falló dnf5 install: ${rpms[*]}"
         fi
     fi
 
@@ -323,13 +308,6 @@ run_install() {
         for item in "${failures[@]}"; do echo "  ✗ $item"; done
     fi
     echo "============================================================"
-
-    if [[ "$ostree_ok" == "true" ]] && command -v kdialog >/dev/null 2>&1; then
-        if kdialog --title "Reinicio requerido — EdhersanOS Gaming" \
-            --yesno "Los paquetes de sistema (${rpms[*]}) ya están preparados con rpm-ostree.\n\n¿Deseas reiniciar ahora para activarlos?"; then
-            systemctl reboot
-        fi
-    fi
 
     echo ""
     read -rp "Presiona Enter para cerrar esta ventana..." _

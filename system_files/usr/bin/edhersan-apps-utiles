@@ -125,13 +125,13 @@ label_for_id() {
         brave)       echo "[Navegador] Brave" ;;
         edge)        echo "[Navegador] Microsoft Edge (Flatpak)" ;;
         remmina)     echo "[Red/Remoto] Remmina (Flatpak)" ;;
-        fortinet)    echo "[Red/Remoto] Fortinet VPN + NetworkManager (requiere reinicio)" ;;
-        tigervnc)    echo "[Red/Remoto] TigerVNC Viewer (requiere reinicio)" ;;
+        fortinet)    echo "[Red/Remoto] Fortinet VPN + NetworkManager" ;;
+        tigervnc)    echo "[Red/Remoto] TigerVNC Viewer" ;;
         git)         echo "[Dev/Contenedores] Git" ;;
         gh)          echo "[Dev/Contenedores] GitHub CLI (gh)" ;;
         docker)      echo "[Dev/Contenedores] Docker (activar socket + grupo)" ;;
         psql)        echo "[Dev/Contenedores] PostgreSQL cliente (psql / libpq)" ;;
-        vagrant)     echo "[Dev/Contenedores] Vagrant + libvirt (requiere reinicio)" ;;
+        vagrant)     echo "[Dev/Contenedores] Vagrant + libvirt" ;;
         kvm)         echo "[Virtualización] KVM / libvirt (activar servicio + grupos)" ;;
         discord)     echo "[Flatpak] Discord" ;;
         dbeaver)     echo "[Flatpak] DBeaver Community" ;;
@@ -139,13 +139,6 @@ label_for_id() {
         obsidian)    echo "[Flatpak] Obsidian" ;;
         gitkraken)   echo "[Flatpak] GitKraken" ;;
         *)           echo "$1" ;;
-    esac
-}
-
-requires_reboot() {
-    case "$1" in
-        fortinet|tigervnc|vagrant) return 0 ;;
-        *) return 1 ;;
     esac
 }
 
@@ -167,13 +160,13 @@ run_gui() {
         brave       "[Navegador] Brave $(status_brave)" off \
         edge        "[Navegador] Microsoft Edge (Flatpak) $(status_edge)" off \
         remmina     "[Red/Remoto] Remmina (Flatpak) $(status_remmina)" off \
-        fortinet    "[Red/Remoto] Fortinet VPN (openfortivpn + NM) $(status_fortinet) [Reinicio]" off \
-        tigervnc    "[Red/Remoto] TigerVNC Viewer $(status_tigervnc) [Reinicio]" off \
+        fortinet    "[Red/Remoto] Fortinet VPN (openfortivpn + NM) $(status_fortinet)" off \
+        tigervnc    "[Red/Remoto] TigerVNC Viewer $(status_tigervnc)" off \
         git         "[Dev/Contenedores] Git $(status_git)" off \
         gh          "[Dev/Contenedores] GitHub CLI (gh) $(status_gh)" off \
         docker      "[Dev/Contenedores] Docker (habilitar socket y grupo) $(status_docker)" off \
         psql        "[Dev/Contenedores] PostgreSQL cliente (psql / libpq) $(status_psql)" off \
-        vagrant     "[Dev/Contenedores] Vagrant + vagrant-libvirt $(status_vagrant) [Reinicio]" off \
+        vagrant     "[Dev/Contenedores] Vagrant + vagrant-libvirt $(status_vagrant)" off \
         kvm         "[Virtualización] KVM / libvirt (servicio y grupos) $(status_kvm)" off \
         discord     "[Flatpak] Discord $(status_discord)" off \
         dbeaver     "[Flatpak] DBeaver Community $(status_dbeaver)" off \
@@ -190,23 +183,14 @@ run_gui() {
     read -r -a selected <<< "$raw_selection"
 
     local summary=""
-    local need_reboot=false
     local id
     for id in "${selected[@]}"; do
         summary+="  • $(label_for_id "$id")"$'\n'
-        if requires_reboot "$id"; then
-            need_reboot=true
-        fi
     done
-
-    local reboot_note=""
-    if [[ "$need_reboot" == "true" ]]; then
-        reboot_note=$'\n\nAviso: Al menos una selección usa rpm-ostree y requerirá reiniciar el sistema para completarse.'
-    fi
 
     kdialog \
         --title "Confirmar instalación — EdhersanOS" \
-        --yesno "Se instalarán o configurarán los siguientes elementos:\n\n${summary}${reboot_note}\n\n¿Deseas continuar?" \
+        --yesno "Se instalarán o configurarán los siguientes elementos:\n\n${summary}\n¿Deseas continuar?" \
         || exit 0
 
     if command -v konsole >/dev/null 2>&1; then
@@ -240,7 +224,12 @@ run_install() {
     local id
     for id in "${selected[@]}"; do
         case "$id" in
-            fish)        do_fish=true ;;
+            fish)
+                do_fish=true
+                if [[ ! -x /usr/bin/fish ]]; then
+                    rpms+=("fish")
+                fi
+                ;;
             vscode)
                 if ! command -v code >/dev/null 2>&1; then
                     flatpaks+=("com.visualstudio.code")
@@ -261,12 +250,27 @@ run_install() {
             remmina)     flatpaks+=("org.remmina.Remmina") ;;
             fortinet)    rpms+=("openfortivpn" "NetworkManager-fortisslvpn") ;;
             tigervnc)    rpms+=("tigervnc") ;;
-            git)         do_git=true ;;
+            git)
+                do_git=true
+                if ! command -v git >/dev/null 2>&1; then
+                    rpms+=("git")
+                fi
+                ;;
             gh)          do_gh=true ;;
-            docker)      do_docker=true ;;
+            docker)
+                do_docker=true
+                if ! command -v docker >/dev/null 2>&1; then
+                    rpms+=("moby-engine")
+                fi
+                ;;
             psql)        do_psql=true ;;
             vagrant)     rpms+=("vagrant" "vagrant-libvirt") ;;
-            kvm)         do_kvm=true ;;
+            kvm)
+                do_kvm=true
+                if ! command -v libvirtd >/dev/null 2>&1; then
+                    rpms+=("qemu-kvm" "libvirt" "virt-install" "virt-manager")
+                fi
+                ;;
             discord)     flatpaks+=("com.discordapp.Discord") ;;
             dbeaver)     flatpaks+=("io.dbeaver.DBeaverCommunity") ;;
             postman)     flatpaks+=("com.getpostman.Postman") ;;
@@ -275,7 +279,19 @@ run_install() {
         esac
     done
 
-    echo "--- Fase 1: Herramientas y aplicaciones sin reinicio ---"
+    # Fase 1: paquetes de sistema (dnf5 — disponibles al instante, sin reinicio)
+    if [[ "${#rpms[@]}" -gt 0 ]]; then
+        echo "--- Fase 1: Paquetes de sistema (dnf5) ---"
+        echo ">> Ejecutando: sudo dnf5 install -y ${rpms[*]}"
+        if sudo dnf5 install -y "${rpms[@]}"; then
+            record_ok "Paquetes RPM instalados con dnf5: ${rpms[*]}"
+        else
+            record_fail "Falló dnf5 install: ${rpms[*]}"
+        fi
+        echo ""
+    fi
+
+    echo "--- Fase 2: Flatpaks, herramientas CLI y servicios ---"
 
     # Flatpaks
     if [[ "${#flatpaks[@]}" -gt 0 ]]; then
@@ -294,11 +310,11 @@ run_install() {
         echo ""
         echo ">> Verificando Git..."
         if command -v git >/dev/null 2>&1; then
-            record_ok "Git ya está preinstalado ($(git --version))."
+            record_ok "Git listo ($(git --version))."
         elif command -v brew >/dev/null 2>&1 && brew install git; then
             record_ok "Git instalado vía Homebrew."
         else
-            record_fail "No se pudo instalar Git (Homebrew no disponible)."
+            record_fail "No se pudo instalar Git."
         fi
     fi
 
@@ -397,20 +413,6 @@ run_install() {
         fi
     fi
 
-    # Fase 2: paquetes de sistema en una única transacción rpm-ostree
-    local ostree_ok=false
-    if [[ "${#rpms[@]}" -gt 0 ]]; then
-        echo ""
-        echo "--- Fase 2: Paquetes de sistema (única transacción rpm-ostree) ---"
-        echo ">> Ejecutando: sudo rpm-ostree install --idempotent ${rpms[*]}"
-        if sudo rpm-ostree install --idempotent "${rpms[@]}"; then
-            record_ok "rpm-ostree completado: ${rpms[*]} (requiere reinicio)"
-            ostree_ok=true
-        else
-            record_fail "Falló rpm-ostree install: ${rpms[*]}"
-        fi
-    fi
-
     echo ""
     echo "============================================================"
     echo " Resumen de ejecución"
@@ -422,13 +424,6 @@ run_install() {
         for item in "${failures[@]}"; do echo "  ✗ $item"; done
     fi
     echo "============================================================"
-
-    if [[ "$ostree_ok" == "true" ]] && command -v kdialog >/dev/null 2>&1; then
-        if kdialog --title "Reinicio requerido — EdhersanOS" \
-            --yesno "Los paquetes de sistema (${rpms[*]}) ya están preparados con rpm-ostree.\n\n¿Deseas reiniciar ahora para activarlos?"; then
-            systemctl reboot
-        fi
-    fi
 
     echo ""
     read -rp "Presiona Enter para cerrar esta ventana..." _

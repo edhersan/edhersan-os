@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+JUSTFILE="/usr/share/edhersanos/justfile"
+
+if ! command -v just >/dev/null 2>&1; then
+    echo "ERROR: 'just' is not installed. Install it with: sudo dnf5 install -y just" >&2
+    exit 1
+fi
+
+if [[ ! -f "${JUSTFILE}" ]]; then
+    echo "ERROR: EdhersanOS justfile not found at ${JUSTFILE}" >&2
+    exit 1
+fi
+
+if [[ $# -eq 0 ]]; then
+    exec just --justfile "${JUSTFILE}" --working-directory "${PWD}" --list
+fi
+
+exec just --justfile "${JUSTFILE}" --working-directory "${PWD}" "$@"

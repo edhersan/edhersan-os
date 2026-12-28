@@ -1,0 +1,204 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+alias apply-edhersan-theme := apply-theme
+alias apply-edhersan-grub := update-multiboot
+
+[private]
+default:
+    @just --justfile {{justfile()}} --list
+
+# Launch the graphical EdhersanOS optional apps installer (kdialog + konsole)
+apps-utiles:
+    /usr/bin/edhersan-apps-utiles
+
+# Launch the graphical EdhersanOS optional gaming apps installer (kdialog + konsole)
+apps-gaming:
+    /usr/bin/edhersan-apps-gaming
+
+# Re-run os-prober and update GRUB theme and multiboot entries (Windows / other Linux distros)
+update-multiboot:
+    sudo /usr/libexec/edhersanos/configure-grub-multiboot.sh
+
+# Sync hardware clock for dual-boot with Windows: 'local' (default) or 'utc' to revert
+fix-dualboot-clock mode="local":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{mode}}" in
+        local)
+            sudo timedatectl set-local-rtc 1 --adjust-system-clock
+            echo "RTC set to local time for Windows dual-boot compatibility."
+            ;;
+        utc)
+            sudo timedatectl set-local-rtc 0 --adjust-system-clock
+            echo "RTC reverted to UTC (Linux standard)."
+            ;;
+        *)
+            echo "ERROR: Invalid mode '{{mode}}'. Use 'local' or 'utc'." >&2
+            exit 1
+            ;;
+    esac
+
+# Apply EdhersanOS visual identity (shell, Starship, Fastfetch, Konsole, avatar, KDE Look & Feel & wallpaper)
+apply-theme:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    timestamp="$(date +%Y%m%d-%H%M%S)"
+
+    copy_with_backup() {
+        local src="$1"
+        local dest="$2"
+        if [[ ! -f "${src}" ]]; then
+            echo "WARNING: Template file not found: ${src}" >&2
+            return 0
+        fi
+        mkdir -p "$(dirname "${dest}")"
+        if [[ -f "${dest}" ]]; then
+            cp -a "${dest}" "${dest}.bak.${timestamp}"
+            echo "Backed up ${dest} -> ${dest}.bak.${timestamp}"
+        fi
+        cp -a "${src}" "${dest}"
+        echo "Applied ${dest}"
+    }
+
+    copy_with_backup /etc/skel/.config/fish/config.fish "${HOME}/.config/fish/config.fish"
+    copy_with_backup /etc/skel/.config/starship.toml "${HOME}/.config/starship.toml"
+    copy_with_backup /etc/skel/.config/fastfetch/config.jsonc "${HOME}/.config/fastfetch/config.jsonc"
+    copy_with_backup /etc/skel/.config/kdeglobals "${HOME}/.config/kdeglobals"
+    copy_with_backup /etc/skel/.local/share/konsole/EdhersanOS.colorscheme "${HOME}/.local/share/konsole/EdhersanOS.colorscheme"
+    copy_with_backup /etc/skel/.local/share/konsole/EdhersanOS.profile "${HOME}/.local/share/konsole/EdhersanOS.profile"
+    copy_with_backup /etc/skel/.config/konsolerc "${HOME}/.config/konsolerc"
+    copy_with_backup /usr/share/edhersanos/avatar.png "${HOME}/.face.icon"
+    copy_with_backup /usr/share/edhersanos/avatar.png "${HOME}/.face"
+
+    if command -v kwriteconfig6 >/dev/null 2>&1; then
+        kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage "org.edhersanos.desktop" || true
+        kwriteconfig6 --file kdeglobals --group KDE --key ColorScheme "EdhersanOS" || true
+        kwriteconfig6 --file kdeglobals --group General --key ColorScheme "EdhersanOS" || true
+        kwriteconfig6 --file kdeglobals --group General --key fixed "JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1" || true
+        kwriteconfig6 --file ksplashrc --group KSplash --key Theme "org.edhersanos.desktop" || true
+    fi
+
+    if [[ -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" ]]; then
+        if command -v plasma-apply-lookandfeel >/dev/null 2>&1; then
+            plasma-apply-lookandfeel -a org.edhersanos.desktop --resetLayout || true
+        fi
+        if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
+            plasma-apply-colorscheme EdhersanOS || true
+        fi
+        if command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+            plasma-apply-wallpaperimage /usr/share/wallpapers/EdhersanOS || true
+        fi
+    else
+        echo "No active graphical KDE session detected; re-run 'edhersan apply-theme' inside Plasma to apply the Look & Feel, color scheme, and wallpaper."
+    fi
+
+    echo "EdhersanOS theme applied!"
+
+# Install NVIDIA drivers from RPM Fusion Nonfree: 'open' (default) or 'proprietary'
+install-nvidia mode="open":
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    case "{{mode}}" in
+        open|proprietary) ;;
+        *)
+            echo "ERROR: Invalid mode '{{mode}}'. Use 'open' or 'proprietary'." >&2
+            exit 1
+            ;;
+    esac
+
+    FEDORA_VER="$(rpm -E %fedora)"
+    if ! rpm -q rpmfusion-free-release >/dev/null 2>&1 || ! rpm -q rpmfusion-nonfree-release >/dev/null 2>&1; then
+        echo "Enabling RPM Fusion Free and Nonfree repositories for Fedora ${FEDORA_VER}..."
+        sudo dnf5 install -y \
+            "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${FEDORA_VER}.noarch.rpm" \
+            "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${FEDORA_VER}.noarch.rpm"
+    fi
+
+    if [[ "{{mode}}" == "open" ]]; then
+        echo "Configuring RPM Fusion to build NVIDIA open kernel modules..."
+        echo "%_with_kmod_nvidia_open 1" | sudo tee /etc/rpm/macros.nvidia-kmod >/dev/null
+    else
+        echo "Configuring RPM Fusion to build NVIDIA proprietary kernel modules..."
+        sudo rm -f /etc/rpm/macros.nvidia-kmod
+    fi
+
+    echo "Installing NVIDIA driver packages via dnf5..."
+    sudo dnf5 install -y \
+        kernel-devel \
+        kernel-headers \
+        akmod-nvidia \
+        xorg-x11-drv-nvidia-cuda \
+        xorg-x11-drv-nvidia-cuda-libs \
+        nvidia-vaapi-driver \
+        libva-utils \
+        vdpauinfo
+
+    echo ""
+    echo "NVIDIA driver packages installed (mode: {{mode}})."
+    echo "IMPORTANT: Wait for akmods to finish compiling the kernel module before rebooting."
+    echo "You can check progress with: modinfo -F version nvidia"
+    echo "If Secure Boot is enabled in UEFI, enroll your akmods MOK key before expecting the module to load."
+
+# Install or repair the Bazaar Flatpak app store from Flathub
+install-bazaar:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    flatpak install -y --noninteractive flathub io.github.kolunmi.Bazaar
+    echo "Bazaar is ready!"
+
+# Update Fedora system packages (dnf5), Flatpaks, and Homebrew (if installed)
+update:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    echo "Updating system packages via dnf5..."
+    sudo dnf5 upgrade -y
+
+    if command -v flatpak >/dev/null 2>&1; then
+        echo "Updating Flatpak applications and runtimes..."
+        flatpak update -y --noninteractive
+    fi
+
+    if ! command -v brew >/dev/null 2>&1 && [[ -x /home/linuxbrew/.linuxbrew/bin/brew ]]; then
+        eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+    fi
+    if command -v brew >/dev/null 2>&1; then
+        echo "Updating Homebrew packages..."
+        brew update && brew upgrade
+    fi
+
+    echo "System update complete!"
+
+# Setup EdhersanOS CLI tools (Homebrew, if present) and core GUI/Gaming apps (Flatpak)
+setup-edhersan:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    echo "Installing CLI tools via Homebrew (if available)..."
+    if ! command -v brew >/dev/null 2>&1 && [[ -x /home/linuxbrew/.linuxbrew/bin/brew ]]; then
+        eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+    fi
+    if command -v brew >/dev/null 2>&1; then
+        brew bundle --file=/usr/share/edhersanos/Brewfile
+    else
+        echo "INFO: Homebrew is not installed; skipping Brewfile. Install Homebrew from https://brew.sh if you want the CLI bundle."
+    fi
+
+    echo "Configuring Flathub and installing Bazaar + core Flatpak apps..."
+    flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    flatpak install -y --noninteractive flathub \
+        io.github.kolunmi.Bazaar \
+        com.valvesoftware.Steam \
+        net.lutris.Lutris \
+        net.davidotek.pupgui2 \
+        com.github.tchx84.Flatseal \
+        io.dbeaver.DBeaverCommunity \
+        com.discordapp.Discord \
+        org.remmina.Remmina \
+        md.obsidian.Obsidian
+
+    echo "EdhersanOS setup complete! Applying visual theme..."
+    edhersan apply-theme

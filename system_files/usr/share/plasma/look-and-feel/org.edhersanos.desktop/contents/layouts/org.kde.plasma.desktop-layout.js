@@ -2,7 +2,7 @@
 // Top bar: fixed full-width panel (Kickoff + spacer + System Tray + Digital Clock)
 // Bottom dock: floating centered auto-hide Icons-Only Task Manager
 
-// Remove all existing panels to avoid duplicating Aurora's default panel
+// Remove all existing panels to avoid duplicating the default Plasma panel
 const existingPanels = panels();
 for (let i = existingPanels.length - 1; i >= 0; --i) {
     existingPanels[i].remove();
