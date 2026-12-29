@@ -156,7 +156,7 @@ LMC_CMD=(
     --ks "${KS_FILE}"
     --no-virt
     --resultdir "${RESULT_DIR}"
-    --project "EdhersanOS"
+    --project "EdhersanOS-dreamland"
     --make-iso
     --volid "${VOLID}"
     --iso-only
@@ -196,6 +196,9 @@ fi
 mkdir -p "${OUTPUT_DIR}"
 # livemedia-creator requires --resultdir not to exist when invoked
 rmdir "${RESULT_DIR}"
+
+# Clear any stale Anaconda 45 error state from a previous --no-virt run on this host
+rm -f /run/anaconda/installation-error-msg
 
 echo ">> Running livemedia-creator..."
 "${LMC_CMD[@]}"

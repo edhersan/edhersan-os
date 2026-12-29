@@ -280,13 +280,13 @@ fi
 
 echo ">> Updating /usr/lib/os-release branding..."
 if [[ -f /usr/lib/os-release ]]; then
-    set_os_release_key NAME '"EdhersanOS"'
-    set_os_release_key PRETTY_NAME "\"EdhersanOS ${FEDORA_VER} (Dreamland)\""
+    set_os_release_key NAME '"EdhersanOS-dreamland"'
+    set_os_release_key PRETTY_NAME '"EdhersanOS-dreamland"'
     set_os_release_key ID 'edhersanos'
     set_os_release_key ID_LIKE '"fedora"'
-    set_os_release_key VARIANT '"EdhersanOS"'
-    set_os_release_key VARIANT_ID '"edhersanos"'
-    set_os_release_key VERSION "\"${FEDORA_VER} (Dreamland)\""
+    set_os_release_key VARIANT '"Dreamland"'
+    set_os_release_key VARIANT_ID '"dreamland"'
+    set_os_release_key VERSION '"Dreamland"'
     set_os_release_key VERSION_ID "${FEDORA_VER}"
     set_os_release_key VERSION_CODENAME '"Dreamland"'
     set_os_release_key CPE_NAME "\"cpe:/o:edhersan:edhersanos:${FEDORA_VER}\""
@@ -301,9 +301,9 @@ fi
 
 if [[ -f /etc/xdg/kcm-about-distrorc ]]; then
     if grep -q '^Version=' /etc/xdg/kcm-about-distrorc; then
-        sed -i "s|^Version=.*|Version=${FEDORA_VER} (Dreamland)|" /etc/xdg/kcm-about-distrorc
+        sed -i "s|^Version=.*|Version=Dreamland|" /etc/xdg/kcm-about-distrorc
     else
-        sed -i "/^\[General\]/a Version=${FEDORA_VER} (Dreamland)" /etc/xdg/kcm-about-distrorc
+        sed -i "/^\[General\]/a Version=Dreamland" /etc/xdg/kcm-about-distrorc
     fi
 fi
 
