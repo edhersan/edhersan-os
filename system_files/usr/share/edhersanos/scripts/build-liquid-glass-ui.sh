@@ -79,20 +79,31 @@ if [[ "${PLASMOIDS_ONLY}" == "false" && "${SKIP_DEPS}" == "false" ]]; then
         kf6-kconfig-devel \
         kf6-kconfigwidgets-devel \
         kf6-kcoreaddons-devel \
-        kf6-kdecoration-devel \
+        kdecoration-devel \
+        kf6-frameworkintegration-devel \
         kf6-kguiaddons-devel \
         kf6-ki18n-devel \
         kf6-kiconthemes-devel \
+        kf6-kio-devel \
         kf6-kirigami-devel \
+        kf6-kitemmodels-devel \
+        kf6-kjobwidgets-devel \
+        kf6-kstatusnotifieritem-devel \
         kf6-kwindowsystem-devel \
+        kf6-kxmlgui-devel \
         kwin-devel \
+        layer-shell-qt-devel \
+        libdrm-devel \
+        libepoxy-devel \
         libplasma-devel \
         plasma-workspace-devel \
+        qt6-qtbase-private-devel \
         gettext \
         python3
 fi
 
 WORKDIR="$(mktemp -d -t edhersanos-ui-XXXXXX)"
+FAILED_COMPONENTS=()
 cleanup() {
     rm -rf "${WORKDIR}"
 }
@@ -106,7 +117,8 @@ cmake_build_install() {
     echo ""
     echo ">> Building ${name} (${repo})..."
     if ! git clone --depth=1 "${repo}" "${src}"; then
-        echo "WARNING: Could not clone ${repo}; skipping ${name}." >&2
+        echo "ERROR: Could not clone ${repo}; skipping ${name}." >&2
+        FAILED_COMPONENTS+=("${name}")
         return 0
     fi
     mkdir -p "${src}/build"
@@ -118,7 +130,8 @@ cmake_build_install() {
         && cmake --install "${src}/build"; then
         echo "[OK] Installed ${name}."
     else
-        echo "WARNING: Failed building ${name}; continuing." >&2
+        echo "ERROR: Failed building ${name}." >&2
+        FAILED_COMPONENTS+=("${name}")
     fi
 }
 
@@ -139,7 +152,8 @@ install_andromeda() {
         chmod -R a+rX "${target}"
         echo "[OK] Installed AndromedaLauncher to ${target}."
     else
-        echo "WARNING: Could not clone AndromedaLauncher." >&2
+        echo "ERROR: Could not clone AndromedaLauncher." >&2
+        FAILED_COMPONENTS+=("AndromedaLauncher")
     fi
 }
 
@@ -160,7 +174,8 @@ cmake_build_install "kwin-effects-glass" "https://github.com/4v3ngR/kwin-effects
 
 cmake_build_install "plasma-control-center" "https://github.com/cesarconte/plasma-control-center.git"
 
-cmake_build_install "plasma-panel-colorizer" "https://github.com/luisbocanegra/plasma-panel-colorizer.git"
+cmake_build_install "plasma-panel-colorizer" "https://github.com/luisbocanegra/plasma-panel-colorizer.git" \
+    -DBUILD_PLUGIN=ON -DINSTALL_PLASMOID=ON
 
 # Mirror EdhersanOS presets into Panel Colorizer built-in preset directory
 PC_PRESETS_DIR="/usr/share/plasma/plasmoids/luisbocanegra.panel.colorizer/contents/ui/presets"
@@ -177,7 +192,13 @@ if [[ -d "${PC_PRESETS_DIR}" ]]; then
 fi
 
 echo ""
+if [[ "${#FAILED_COMPONENTS[@]}" -gt 0 ]]; then
+    echo "============================================================" >&2
+    echo " ERROR: Liquid Glass UI build failed for: ${FAILED_COMPONENTS[*]}" >&2
+    echo "============================================================" >&2
+    exit 1
+fi
 echo "============================================================"
-echo " Liquid Glass UI components build finished."
+echo " Liquid Glass UI components build finished (all 5 OK)."
 echo " Run 'edhersan apply-theme' in Plasma and log out/in to apply."
 echo "============================================================"
