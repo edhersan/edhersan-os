@@ -161,6 +161,12 @@ topLauncher.writeConfig("icon", "edhersanos");
 topLauncher.writeConfig("menuLabel", "");
 topLauncher.writeConfig("useCustomButtonImage", true);
 topLauncher.writeConfig("customButtonImage", "edhersanos");
+if (launcherId === "AndromedaLauncher") {
+    topLauncher.writeConfig("pinnedModel", 0);
+    topLauncher.writeConfig("defaultPage", 0);
+    topLauncher.writeConfig("showItemsInGrid", true);
+    topLauncher.writeConfig("useSystemFontSettings", true);
+}
 topLauncher.reloadConfig();
 
 if (hasWidget("org.kde.plasma.appmenu")) {
@@ -201,7 +207,7 @@ if (hasWidget("luisbocanegra.panel.colorizer")) {
     topColorizer.reloadConfig();
 }
 
-// 2. Bottom Dock (floating, centered, dodge windows)
+// 2. Bottom Dock (floating, centered, dodge windows — base ISO apps only, no app launcher)
 const dock = new Panel("org.kde.panel");
 dock.location = "bottom";
 dock.height = 56;
@@ -210,25 +216,13 @@ dock.alignment = "center";
 dock.lengthMode = "fit";
 dock.hiding = "dodgewindows";
 
-const dockLauncher = dock.addWidget(launcherId);
-dockLauncher.currentConfigGroup = ["General"];
-dockLauncher.writeConfig("icon", "edhersanos");
-dockLauncher.writeConfig("menuLabel", "");
-dockLauncher.writeConfig("useCustomButtonImage", true);
-dockLauncher.writeConfig("customButtonImage", "edhersanos");
-dockLauncher.reloadConfig();
-
 const iconTasks = dock.addWidget("org.kde.plasma.icontasks");
 iconTasks.currentConfigGroup = ["General"];
 iconTasks.writeConfig("groupingStrategy", 0);
 iconTasks.writeConfig("launchers", [
-    "applications:org.kde.dolphin.desktop",
     "applications:brave-browser.desktop",
+    "applications:org.kde.dolphin.desktop",
     "applications:org.kde.konsole.desktop",
-    "applications:com.visualstudio.code.desktop",
-    "applications:com.discordapp.Discord.desktop",
-    "applications:com.valvesoftware.Steam.desktop",
-    "applications:edhersanos-apps-utiles.desktop",
     "applications:systemsettings.desktop"
 ]);
 iconTasks.reloadConfig();

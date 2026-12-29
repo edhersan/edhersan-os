@@ -230,6 +230,9 @@ for cfg in \
     /usr/share/applications/edhersanos-apps-gaming.desktop \
     /usr/lib/systemd/system/edhersan-grub-multiboot.service \
     /usr/share/sddm/themes/breeze/theme.conf.user \
+    /usr/lib/plasmalogin/defaults.conf \
+    /usr/share/wallpapers/EdhersanOS-DevWorld/contents/images/2688x1512.png \
+    /usr/share/backgrounds/default.xml \
     /etc/xdg/autostart/edhersanos-first-boot-theme.desktop \
     /etc/xdg/kwinrc \
     /etc/xdg/darklyrc \
@@ -309,7 +312,7 @@ fi
 
 echo ">> Configuring wallpaper symlinks..."
 ln -sfn EdhersanOS /usr/share/wallpapers/Default
-ln -sfn /usr/share/edhersanos/login-bg.png /usr/share/backgrounds/default.png
+ln -sfn /usr/share/wallpapers/EdhersanOS-DevWorld/contents/images/2688x1512.png /usr/share/backgrounds/default.png
 
 # JetBrainsMono Nerd Font
 FONT_DIR="/usr/share/fonts/JetBrainsMonoNerdFont"

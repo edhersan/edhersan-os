@@ -206,6 +206,9 @@ for cfg in \
     /usr/share/applications/edhersanos-apps-gaming.desktop \
     /usr/lib/systemd/system/edhersan-grub-multiboot.service \
     /usr/share/sddm/themes/breeze/theme.conf.user \
+    /usr/lib/plasmalogin/defaults.conf \
+    /usr/share/wallpapers/EdhersanOS-DevWorld/contents/images/2688x1512.png \
+    /usr/share/backgrounds/default.xml \
     /etc/xdg/autostart/edhersanos-first-boot-theme.desktop \
     /etc/xdg/kwinrc \
     /etc/xdg/darklyrc \
@@ -289,9 +292,9 @@ if [[ -f /etc/xdg/kcm-about-distrorc ]]; then
     fi
 fi
 
-# Wallpaper symlinks
+# Wallpaper symlinks (Desktop: EdhersanOS, Login screen: EdhersanOS DEV-WORLD Map)
 ln -sfn EdhersanOS /usr/share/wallpapers/Default
-ln -sfn /usr/share/edhersanos/login-bg.png /usr/share/backgrounds/default.png
+ln -sfn /usr/share/wallpapers/EdhersanOS-DevWorld/contents/images/2688x1512.png /usr/share/backgrounds/default.png
 
 # RPM Fusion Free/Nonfree + full ffmpeg & multimedia codecs (matching apply-edhersanos.sh)
 if ! rpm -q rpmfusion-free-release >/dev/null 2>&1 || ! rpm -q rpmfusion-nonfree-release >/dev/null 2>&1; then
