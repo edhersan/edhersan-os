@@ -27,14 +27,12 @@ part / --size 16384 --fstype ext4
 
 bootloader --timeout=5 --append="rhgb quiet"
 
-# Repositories: Fedora Everything (45), Updates (45), and RPM Fusion Free/Nonfree (45)
+# Repositories: Fedora Everything (45) and Updates (45)
 # $releasever is pinned to 45 by scripts/build-live-iso.sh (--releasever=45).
+# RPM Fusion Free/Nonfree 45 are installed in %post (matching apply-edhersanos.sh)
+# to avoid Anaconda 45 DNF5 repo-name collisions with host /usr/share/dnf5/repos.d/.
 url --metalink=https://mirrors.fedoraproject.org/metalink?repo=fedora-$releasever&arch=$basearch
 repo --name=updates --metalink=https://mirrors.fedoraproject.org/metalink?repo=updates-released-f$releasever&arch=$basearch
-repo --name=rpmfusion-free --metalink=https://mirrors.rpmfusion.org/metalink?repo=free-fedora-$releasever&arch=$basearch
-repo --name=rpmfusion-free-updates --metalink=https://mirrors.rpmfusion.org/metalink?repo=free-fedora-updates-released-$releasever&arch=$basearch
-repo --name=rpmfusion-nonfree --metalink=https://mirrors.rpmfusion.org/metalink?repo=nonfree-fedora-$releasever&arch=$basearch
-repo --name=rpmfusion-nonfree-updates --metalink=https://mirrors.rpmfusion.org/metalink?repo=nonfree-fedora-updates-released-$releasever&arch=$basearch
 
 %packages
 @core
@@ -93,14 +91,9 @@ gamemode
 gamescope
 mangohud
 
-# RPM Fusion release packages & multimedia codecs
-rpmfusion-free-release
-rpmfusion-nonfree-release
-ffmpeg
--ffmpeg-free
+# Multimedia codecs available in Fedora Everything (RPM Fusion + full ffmpeg installed in %post)
 gstreamer1-plugins-bad-free
 gstreamer1-plugins-good
-gstreamer1-plugins-ugly
 gstreamer1-plugin-libav
 lame
 %end
@@ -299,6 +292,16 @@ fi
 # Wallpaper symlinks
 ln -sfn EdhersanOS /usr/share/wallpapers/Default
 ln -sfn /usr/share/edhersanos/login-bg.png /usr/share/backgrounds/default.png
+
+# RPM Fusion Free/Nonfree + full ffmpeg & multimedia codecs (matching apply-edhersanos.sh)
+if ! rpm -q rpmfusion-free-release >/dev/null 2>&1 || ! rpm -q rpmfusion-nonfree-release >/dev/null 2>&1; then
+    dnf5 install -y \
+        "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${FEDORA_VER}.noarch.rpm" \
+        "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${FEDORA_VER}.noarch.rpm" \
+        || echo "WARNING: RPM Fusion release installation skipped." >&2
+fi
+dnf5 swap -y ffmpeg-free ffmpeg --allowerasing || true
+dnf5 install -y --skip-unavailable gstreamer1-plugins-ugly || true
 
 # Brave Browser (best-effort; skipped cleanly if offline during build)
 if curl -fsSL https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo \
