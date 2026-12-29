@@ -140,8 +140,8 @@ if ! ksvalidator -v "F${RELEASEVER}" "${KS_FILE}" 2>/dev/null; then
     ksvalidator "${KS_FILE}"
 fi
 
-# Prepare temporary result directory and cleanup handler
-RESULT_DIR="$(mktemp -d -t edhersanos-lmc-XXXXXX)"
+# Prepare temporary result directory on /var/tmp (disk-backed, avoiding 16 GiB /tmp tmpfs)
+RESULT_DIR="$(mktemp -d -p /var/tmp edhersanos-lmc-XXXXXX)"
 STAGED_BY_SCRIPT=false
 cleanup() {
     if [[ "${STAGED_BY_SCRIPT}" == "true" ]]; then
