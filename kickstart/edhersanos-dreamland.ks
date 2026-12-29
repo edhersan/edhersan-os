@@ -106,27 +106,86 @@ gstreamer1-plugin-libav
 lame
 %end
 
-%post --nochroot
+%post --nochroot --erroronfail
 set -euo pipefail
 
 STAGED_SYSFILES="/tmp/edhersanos-src/system_files"
-if [[ -d "${STAGED_SYSFILES}" ]]; then
-    echo "Copying EdhersanOS system_files/ into Live rootfs (${INSTALL_ROOT})..."
-    if command -v rsync >/dev/null 2>&1; then
-        rsync -a --keep-dirlinks --no-owner --no-group "${STAGED_SYSFILES}/" "${INSTALL_ROOT}/"
-    else
-        cp -a "${STAGED_SYSFILES}/." "${INSTALL_ROOT}/"
-    fi
-else
+TARGET_ROOT="${INSTALL_ROOT:-${ANA_INSTALL_PATH:-}}"
+if [[ -z "${TARGET_ROOT}" ]]; then
+    for candidate in /mnt/sysroot /mnt/sysimage; do
+        if [[ -d "${candidate}/usr" && -d "${candidate}/etc" ]]; then
+            TARGET_ROOT="${candidate}"
+            break
+        fi
+    done
+fi
+
+if [[ -z "${TARGET_ROOT}" || ! -d "${TARGET_ROOT}" ]]; then
+    echo "ERROR: Target root directory not found (INSTALL_ROOT/ANA_INSTALL_PATH unset)." >&2
+    exit 1
+fi
+
+if [[ ! -d "${STAGED_SYSFILES}" ]]; then
     echo "ERROR: Staged system_files not found at ${STAGED_SYSFILES}" >&2
     exit 1
 fi
+
+if ! find "${STAGED_SYSFILES}" -mindepth 1 -print -quit | grep -q .; then
+    echo "ERROR: Staged system_files directory is empty: ${STAGED_SYSFILES}" >&2
+    exit 1
+fi
+
+echo "Copying EdhersanOS system_files/ from ${STAGED_SYSFILES} into Live rootfs (${TARGET_ROOT})..."
+if command -v rsync >/dev/null 2>&1; then
+    rsync -a --keep-dirlinks --no-owner --no-group "${STAGED_SYSFILES}/" "${TARGET_ROOT}/"
+else
+    cp -r --no-preserve=ownership,context "${STAGED_SYSFILES}/." "${TARGET_ROOT}/"
+fi
 %end
 
-%post
+%post --erroronfail
 set -euo pipefail
 
-# Enforce ownership and permissions for EdhersanOS assets
+# Ensure root:root ownership on top-level system directories and EdhersanOS-owned paths
+chown root:root / /etc /usr /usr/bin /usr/libexec /usr/share
+
+for owned_path in \
+    /etc/skel \
+    /etc/plymouth/plymouthd.conf \
+    /etc/xdg/darklyrc \
+    /etc/xdg/kcm-about-distrorc \
+    /etc/xdg/kdeglobals \
+    /etc/xdg/kicker-extra-favoritesrc \
+    /etc/xdg/kscreenlockerrc \
+    /etc/xdg/ksplashrc \
+    /etc/xdg/kwinrc \
+    /usr/lib/plasmalogin \
+    /usr/lib/systemd/system/edhersan-grub-multiboot.service \
+    /usr/libexec/edhersanos \
+    /usr/share/edhersanos \
+    /usr/share/grub/themes/edhersanos \
+    /usr/share/plymouth/themes/edhersanos \
+    /usr/share/sddm/themes/breeze/theme.conf.user \
+    /usr/share/backgrounds/default.xml \
+    /usr/share/pixmaps/system-logo.png \
+    /usr/share/pixmaps/system-logo-white.png; do
+    if [[ -e "${owned_path}" ]]; then
+        chown -R root:root "${owned_path}"
+    fi
+done
+
+for owned_glob in \
+    /usr/share/applications/edhersanos-*.desktop \
+    /usr/share/color-schemes/EdhersanOS*.colors \
+    /usr/share/plasma/look-and-feel/org.edhersanos.* \
+    /usr/share/plasma/plasmoids/org.edhersanos.* \
+    /usr/share/wallpapers/EdhersanOS*; do
+    if [[ -e "${owned_glob}" ]]; then
+        chown -R root:root "${owned_glob}"
+    fi
+done
+
+# Enforce root:root and 0755 on EdhersanOS scripts and binaries in /usr/bin and /usr/libexec/edhersanos/
 for exe in \
     /usr/bin/edhersan \
     /usr/bin/edhersan-app-manager \
@@ -139,6 +198,13 @@ for exe in \
         chmod 0755 "${exe}"
     fi
 done
+
+if [[ -d /usr/libexec/edhersanos ]]; then
+    find /usr/libexec/edhersanos -type f -exec chown root:root {} + -exec chmod 0755 {} +
+fi
+if [[ -d /usr/share/edhersanos/scripts ]]; then
+    find /usr/share/edhersanos/scripts -type f -name '*.sh' -exec chown root:root {} + -exec chmod 0755 {} +
+fi
 
 for cfg in \
     /usr/share/edhersanos/justfile \
@@ -271,6 +337,43 @@ fi
 cat <<'EOF' > /etc/sysconfig/livesys
 livesys_session="kde"
 EOF
+
+# Restore SELinux contexts so sudo, chage, polkit, and EdhersanOS files are cleanly labeled
+SELINUX_TARGETS=(
+    /etc
+    /usr/bin
+    /usr/libexec/edhersanos
+    /usr/lib/systemd/system
+    /usr/lib/plasmalogin
+    /usr/share/edhersanos
+    /usr/share/applications
+    /usr/share/backgrounds
+    /usr/share/color-schemes
+    /usr/share/grub
+    /usr/share/icons
+    /usr/share/pixmaps
+    /usr/share/plasma
+    /usr/share/plymouth
+    /usr/share/sddm
+    /usr/share/wallpapers
+)
+EXISTING_SELINUX_TARGETS=()
+for target in "${SELINUX_TARGETS[@]}"; do
+    if [[ -e "${target}" ]]; then
+        EXISTING_SELINUX_TARGETS+=("${target}")
+    fi
+done
+
+if command -v restorecon >/dev/null 2>&1 && [[ -d /sys/fs/selinux ]]; then
+    restorecon -F / /usr || true
+    if [[ "${#EXISTING_SELINUX_TARGETS[@]}" -gt 0 ]]; then
+        restorecon -R -F "${EXISTING_SELINUX_TARGETS[@]}" || true
+    fi
+elif command -v setfiles >/dev/null 2>&1 && [[ -f /etc/selinux/targeted/contexts/files/file_contexts ]]; then
+    if [[ "${#EXISTING_SELINUX_TARGETS[@]}" -gt 0 ]]; then
+        setfiles -F /etc/selinux/targeted/contexts/files/file_contexts "${EXISTING_SELINUX_TARGETS[@]}" || true
+    fi
+fi
 
 # Clean package caches
 dnf5 clean all || true

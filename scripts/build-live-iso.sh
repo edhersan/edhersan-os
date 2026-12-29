@@ -12,6 +12,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 KS_FILE="${REPO_ROOT}/kickstart/edhersanos-dreamland.ks"
 SYSTEM_FILES_DIR="${REPO_ROOT}/system_files"
 STAGE_ROOT="/tmp/edhersanos-src"
+STAGED_SYSFILES="${STAGE_ROOT}/system_files"
 
 RELEASEVER="${RELEASEVER:-45}"
 OUTPUT_DIR="${REPO_ROOT}/output"
@@ -84,6 +85,11 @@ if [[ ! -d "${SYSTEM_FILES_DIR}" ]]; then
     exit 1
 fi
 
+if ! find "${SYSTEM_FILES_DIR}" -mindepth 1 -print -quit | grep -q .; then
+    echo "ERROR: system_files directory is empty at ${SYSTEM_FILES_DIR}" >&2
+    exit 1
+fi
+
 # Validate required host tools
 MISSING_CMDS=()
 for cmd in livemedia-creator ksvalidator mksquashfs xorriso rsync; do
@@ -134,17 +140,16 @@ if ! ksvalidator -v "F${RELEASEVER}" "${KS_FILE}" 2>/dev/null; then
     ksvalidator "${KS_FILE}"
 fi
 
-# Stage system_files/ for %post --nochroot
+# Prepare temporary result directory and cleanup handler
 RESULT_DIR="$(mktemp -d -t edhersanos-lmc-XXXXXX)"
+STAGED_BY_SCRIPT=false
 cleanup() {
-    rm -rf "${STAGE_ROOT}" "${RESULT_DIR}"
+    if [[ "${STAGED_BY_SCRIPT}" == "true" ]]; then
+        rm -rf "${STAGE_ROOT}"
+    fi
+    rm -rf "${RESULT_DIR}"
 }
 trap cleanup EXIT
-
-echo ">> Staging system_files/ into ${STAGE_ROOT}/system_files..."
-rm -rf "${STAGE_ROOT}"
-mkdir -p "${STAGE_ROOT}/system_files"
-rsync -a --keep-dirlinks "${SYSTEM_FILES_DIR}/" "${STAGE_ROOT}/system_files/"
 
 LMC_CMD=(
     livemedia-creator
@@ -162,7 +167,8 @@ LMC_CMD=(
 
 if [[ "${DRY_RUN}" == "true" ]]; then
     echo ""
-    echo ">> Dry run complete. Command that would be executed:"
+    echo ">> Dry run complete. Staging target: ${STAGED_SYSFILES}"
+    echo ">> Command that would be executed:"
     printf '  %q' "${LMC_CMD[@]}"
     echo ""
     exit 0
@@ -170,6 +176,20 @@ fi
 
 if [[ "${EUID}" -ne 0 ]]; then
     echo "ERROR: Building the Live ISO requires root privileges (use sudo)." >&2
+    exit 1
+fi
+
+# Stage system_files/ with clean root:root ownership and without user SELinux contexts
+echo ">> Staging system_files/ into ${STAGED_SYSFILES}..."
+rm -rf "${STAGE_ROOT}"
+mkdir -p "${STAGED_SYSFILES}"
+chmod 0755 "${STAGE_ROOT}" "${STAGED_SYSFILES}"
+STAGED_BY_SCRIPT=true
+rsync -a --keep-dirlinks --no-owner --no-group --no-acls --no-xattrs \
+    "${SYSTEM_FILES_DIR}/" "${STAGED_SYSFILES}/"
+
+if ! find "${STAGED_SYSFILES}" -mindepth 1 -print -quit | grep -q .; then
+    echo "ERROR: Staged system_files directory is empty at ${STAGED_SYSFILES}" >&2
     exit 1
 fi
 
