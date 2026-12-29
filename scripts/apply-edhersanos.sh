@@ -216,6 +216,7 @@ for exe in \
     /usr/bin/edhersan-apps-utiles \
     /usr/bin/edhersan-apps-gaming \
     /usr/libexec/edhersanos/configure-grub-multiboot.sh \
+    /usr/libexec/edhersanos/first-boot-theme.sh \
     /usr/share/edhersanos/scripts/build-liquid-glass-ui.sh; do
     if [[ -f "${exe}" ]]; then
         chown root:root "${exe}"
@@ -229,6 +230,7 @@ for cfg in \
     /usr/share/applications/edhersanos-apps-gaming.desktop \
     /usr/lib/systemd/system/edhersan-grub-multiboot.service \
     /usr/share/sddm/themes/breeze/theme.conf.user \
+    /etc/xdg/autostart/edhersanos-first-boot-theme.desktop \
     /etc/xdg/kwinrc \
     /etc/xdg/darklyrc \
     /usr/share/edhersanos/panel-colorizer/edhersanos-liquid-glass-top.json \
