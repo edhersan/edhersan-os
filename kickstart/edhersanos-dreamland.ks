@@ -18,7 +18,7 @@ network --bootproto=dhcp --device=link --activate
 rootpw --lock
 shutdown
 
-services --enabled=NetworkManager,ModemManager,sddm,edhersan-grub-multiboot
+services --enabled=NetworkManager,ModemManager
 
 # Live rootfs image partitioning (livemedia-creator container image; 16 GiB headroom for %post C++ UI build)
 zerombr
@@ -224,9 +224,9 @@ for cfg in \
     fi
 done
 
-# Default target and services
+# Default target and services (use --force on sddm to override Fedora 45's plasmalogin alias)
 systemctl set-default graphical.target
-systemctl enable sddm.service
+systemctl enable --force sddm.service
 if [[ -f /usr/lib/systemd/system/edhersan-grub-multiboot.service ]]; then
     systemctl enable edhersan-grub-multiboot.service
 fi
