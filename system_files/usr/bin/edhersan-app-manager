@@ -1008,7 +1008,7 @@ def list_catalog() -> int:
     return 0
 
 
-LIQUID_GLASS_QSS = """
+LIQUID_GLASS_DARK_QSS = """
 QFrame#GlassRoot {
     background-color: rgba(21, 24, 36, 214);
     border: 1px solid rgba(190, 218, 250, 0.34);
@@ -1030,6 +1030,20 @@ QLabel#TitleLabel {
 QLabel#SubtitleLabel {
     color: #9aa8c7;
     font-size: 11px;
+}
+QLabel#NavTitle {
+    color: #8294b8;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding-left: 6px;
+}
+QLabel#LegendLabel {
+    color: #8f9fbd;
+    font-size: 10px;
+    padding: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 8px;
 }
 QPushButton#WinBtn, QPushButton#WinCloseBtn {
     background-color: rgba(255, 255, 255, 0.06);
@@ -1239,6 +1253,253 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
 }
 """
 
+LIQUID_GLASS_LIGHT_QSS = """
+QFrame#GlassRoot {
+    background-color: rgba(244, 247, 253, 218);
+    border: 1px solid rgba(40, 62, 102, 0.22);
+    border-radius: 14px;
+    color: #161b26;
+    font-family: "Noto Sans", "Inter", sans-serif;
+}
+QWidget#TitleBar {
+    background-color: rgba(232, 238, 249, 200);
+    border-top-left-radius: 14px;
+    border-top-right-radius: 14px;
+    border-bottom: 1px solid rgba(40, 62, 102, 0.14);
+}
+QLabel#TitleLabel {
+    color: #161b26;
+    font-size: 13px;
+    font-weight: 700;
+}
+QLabel#SubtitleLabel {
+    color: #4c5b75;
+    font-size: 11px;
+}
+QLabel#NavTitle {
+    color: #4c5b75;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding-left: 6px;
+}
+QLabel#LegendLabel {
+    color: #3e4d66;
+    font-size: 10px;
+    padding: 8px;
+    background: rgba(255, 255, 255, 145);
+    border: 1px solid rgba(40, 62, 102, 0.12);
+    border-radius: 8px;
+}
+QPushButton#WinBtn, QPushButton#WinCloseBtn {
+    background-color: rgba(255, 255, 255, 180);
+    border: 1px solid rgba(40, 62, 102, 0.20);
+    border-radius: 8px;
+    color: #1f2a3d;
+    font-size: 13px;
+    font-weight: 700;
+    min-width: 28px;
+    max-width: 28px;
+    min-height: 28px;
+    max-height: 28px;
+}
+QPushButton#WinBtn:hover {
+    background-color: rgba(46, 108, 164, 0.18);
+}
+QPushButton#WinCloseBtn:hover {
+    background-color: rgba(181, 43, 80, 0.90);
+    border-color: rgba(148, 32, 64, 0.65);
+    color: #ffffff;
+}
+QFrame#Sidebar {
+    background-color: rgba(230, 236, 248, 195);
+    border-right: 1px solid rgba(40, 62, 102, 0.14);
+    border-bottom-left-radius: 14px;
+}
+QPushButton#TabButton {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: #243045;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 12px;
+    text-align: left;
+}
+QPushButton#TabButton:hover {
+    background-color: rgba(46, 108, 164, 0.10);
+    border: 1px solid rgba(46, 108, 164, 0.18);
+}
+QPushButton#TabButton:checked {
+    background-color: rgba(181, 43, 80, 0.16);
+    border: 1px solid rgba(181, 43, 80, 0.52);
+    color: #821836;
+}
+QLineEdit#SearchBox {
+    background-color: rgba(255, 255, 255, 210);
+    border: 1px solid rgba(40, 62, 102, 0.24);
+    border-radius: 10px;
+    color: #161b26;
+    font-size: 13px;
+    padding: 8px 12px;
+}
+QLineEdit#SearchBox:focus {
+    border: 1px solid rgba(181, 43, 80, 0.65);
+}
+QScrollArea#AppScroll {
+    background: transparent;
+    border: none;
+}
+QWidget#AppListContainer {
+    background: transparent;
+}
+QFrame#AppCard {
+    background-color: rgba(255, 255, 255, 165);
+    border: 1px solid rgba(40, 62, 102, 0.16);
+    border-radius: 12px;
+}
+QFrame#AppCard:hover {
+    background-color: rgba(255, 255, 255, 215);
+    border: 1px solid rgba(46, 108, 164, 0.42);
+}
+QFrame#AppCard[selected="true"] {
+    background-color: rgba(181, 43, 80, 0.12);
+    border: 1px solid rgba(181, 43, 80, 0.55);
+}
+QCheckBox#AppCheck::indicator {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1px solid rgba(40, 62, 102, 0.45);
+    background-color: rgba(255, 255, 255, 225);
+}
+QCheckBox#AppCheck::indicator:hover {
+    border-color: #b52b50;
+}
+QCheckBox#AppCheck::indicator:checked {
+    background-color: #b52b50;
+    border-color: #8f1d3c;
+}
+QLabel#AppName {
+    color: #161b26;
+    font-size: 13px;
+    font-weight: 700;
+}
+QLabel#AppDesc {
+    color: #4c5b75;
+    font-size: 11px;
+}
+QLabel#BadgeFlatpak {
+    background-color: rgba(46, 108, 164, 0.14);
+    border: 1px solid rgba(46, 108, 164, 0.42);
+    border-radius: 6px;
+    color: #1e4f7a;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+}
+QLabel#BadgeDNF {
+    background-color: rgba(181, 43, 80, 0.14);
+    border: 1px solid rgba(181, 43, 80, 0.42);
+    border-radius: 6px;
+    color: #8f1d3c;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+}
+QLabel#BadgeBrew {
+    background-color: rgba(181, 118, 20, 0.14);
+    border: 1px solid rgba(181, 118, 20, 0.42);
+    border-radius: 6px;
+    color: #805008;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+}
+QLabel#BadgeCLI {
+    background-color: rgba(98, 72, 184, 0.14);
+    border: 1px solid rgba(98, 72, 184, 0.42);
+    border-radius: 6px;
+    color: #452f8c;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+}
+QLabel#StatusInstalled {
+    background-color: rgba(39, 134, 78, 0.15);
+    border: 1px solid rgba(39, 134, 78, 0.50);
+    border-radius: 7px;
+    color: #186236;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+}
+QLabel#StatusPending {
+    background-color: rgba(82, 96, 122, 0.12);
+    border: 1px solid rgba(82, 96, 122, 0.30);
+    border-radius: 7px;
+    color: #3d4b64;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+}
+QFrame#BottomBar {
+    background-color: rgba(232, 238, 249, 205);
+    border-top: 1px solid rgba(40, 62, 102, 0.16);
+    border-bottom-right-radius: 14px;
+}
+QLabel#CounterLabel {
+    color: #161b26;
+    font-size: 12px;
+    font-weight: 600;
+}
+QPushButton#SecondaryBtn {
+    background-color: rgba(255, 255, 255, 195);
+    border: 1px solid rgba(40, 62, 102, 0.24);
+    border-radius: 9px;
+    color: #161b26;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 16px;
+}
+QPushButton#SecondaryBtn:hover {
+    background-color: rgba(46, 108, 164, 0.12);
+}
+QPushButton#PrimaryBtn {
+    background-color: rgba(181, 43, 80, 0.92);
+    border: 1px solid rgba(148, 32, 64, 0.65);
+    border-radius: 9px;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 18px;
+}
+QPushButton#PrimaryBtn:hover {
+    background-color: rgba(204, 53, 94, 0.98);
+}
+QPushButton#PrimaryBtn:disabled {
+    background-color: rgba(140, 152, 174, 0.28);
+    border-color: rgba(40, 62, 102, 0.16);
+    color: #6a7791;
+}
+QScrollBar:vertical {
+    background: transparent;
+    width: 8px;
+    margin: 2px;
+}
+QScrollBar::handle:vertical {
+    background: rgba(40, 62, 102, 0.26);
+    border-radius: 4px;
+    min-height: 28px;
+}
+QScrollBar::handle:vertical:hover {
+    background: rgba(40, 62, 102, 0.44);
+}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+"""
+
 
 def _try_enable_kwin_blur(win_id: int) -> None:
     """Best-effort X11 _KDE_NET_WM_BLUR_BEHIND_REGION hint for KWin."""
@@ -1275,11 +1536,11 @@ def _try_enable_kwin_blur(win_id: int) -> None:
         pass
 
 
-def run_gui(initial_tab: str) -> int:
+def run_gui(initial_tab: str, theme_mode: str = "auto") -> int:
     """Launch the PyQt6 Liquid Glass graphical App Manager."""
     try:
         from PyQt6.QtCore import QSize, Qt, QThread, pyqtSignal
-        from PyQt6.QtGui import QGuiApplication, QIcon, QPixmap
+        from PyQt6.QtGui import QGuiApplication, QIcon, QPalette, QPixmap
         from PyQt6.QtWidgets import (
             QApplication,
             QButtonGroup,
@@ -1486,10 +1747,7 @@ def run_gui(initial_tab: str) -> int:
             side_layout.setSpacing(8)
 
             nav_title = QLabel("CATÁLOGO")
-            nav_title.setStyleSheet(
-                "color: #8294b8; font-size: 10px; font-weight: 700; "
-                "letter-spacing: 1px; padding-left: 6px;"
-            )
+            nav_title.setObjectName("NavTitle")
             side_layout.addWidget(nav_title)
 
             self.tab_group = QButtonGroup(self)
@@ -1526,10 +1784,7 @@ def run_gui(initial_tab: str) -> int:
                 "  • DNF (Fedora 45 / RPM Fusion)\n"
                 "  • Brew / CLI (espacio usuario)"
             )
-            legend.setStyleSheet(
-                "color: #8f9fbd; font-size: 10px; padding: 8px; "
-                "background: rgba(255,255,255,0.03); border-radius: 8px;"
-            )
+            legend.setObjectName("LegendLabel")
             side_layout.addWidget(legend)
 
             body.addWidget(sidebar)
@@ -1726,6 +1981,29 @@ def run_gui(initial_tab: str) -> int:
             else:
                 subprocess.Popen(cmd)
 
+    def resolve_effective_theme(app_obj: QApplication, mode: str) -> str:
+        if mode in ("dark", "light"):
+            return mode
+        try:
+            scheme = app_obj.styleHints().colorScheme()
+            if scheme == Qt.ColorScheme.Light:
+                return "light"
+            if scheme == Qt.ColorScheme.Dark:
+                return "dark"
+        except AttributeError:
+            pass
+        win_color = app_obj.palette().color(QPalette.ColorRole.Window)
+        return "light" if win_color.lightness() > 128 else "dark"
+
+    def apply_theme_qss(app_obj: QApplication, mode: str) -> None:
+        effective = resolve_effective_theme(app_obj, mode)
+        qss = (
+            LIQUID_GLASS_LIGHT_QSS
+            if effective == "light"
+            else LIQUID_GLASS_DARK_QSS
+        )
+        app_obj.setStyleSheet(qss)
+
     app = QApplication(sys.argv)
     app.setApplicationName("edhersan-app-manager")
     desktop_id = (
@@ -1734,7 +2012,14 @@ def run_gui(initial_tab: str) -> int:
         else "edhersanos-apps-utiles"
     )
     app.setDesktopFileName(desktop_id)
-    app.setStyleSheet(LIQUID_GLASS_QSS)
+    apply_theme_qss(app, theme_mode)
+    if theme_mode == "auto":
+        try:
+            app.styleHints().colorSchemeChanged.connect(
+                lambda _scheme: apply_theme_qss(app, "auto")
+            )
+        except AttributeError:
+            pass
     window = AppManagerWindow(initial_tab)
     window.show()
     return app.exec()
@@ -1749,6 +2034,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         choices=("utiles", "gaming"),
         default="utiles",
         help="Initial catalog tab to display.",
+    )
+    parser.add_argument(
+        "--theme",
+        choices=("auto", "dark", "light"),
+        default="auto",
+        help="Color theme mode: auto (follows KDE Plasma), dark, or light.",
     )
     parser.add_argument(
         "--run",
@@ -1767,7 +2058,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return list_catalog()
     if args.run:
         return run_install(args.run)
-    return run_gui(args.tab)
+    return run_gui(args.tab, args.theme)
 
 
 if __name__ == "__main__":

@@ -1,62 +1,91 @@
 {
-  "nativePanelBackground": {
-    "enabled": false,
-    "opacity": 0
-  },
   "globalSettings": {
     "panel": {
-      "enabled": true,
-      "blurBehind": true,
-      "backgroundColor": {
+      "normal": {
         "enabled": true,
-        "custom": "#151824",
-        "alpha": 0.58
-      },
-      "border": {
-        "enabled": true,
-        "width": 1,
-        "color": {
-          "custom": "#bedafa",
-          "alpha": 0.34
-        }
-      },
-      "radius": {
-        "enabled": true,
-        "corner": {
-          "topLeft": 18,
-          "topRight": 18,
-          "bottomLeft": 18,
-          "bottomRight": 18
-        }
-      },
-      "shadow": {
-        "background": {
+        "blurBehind": true,
+        "backgroundColor": {
           "enabled": true,
-          "size": 18,
+          "lightnessValue": 0.5,
+          "saturationValue": 0.5,
+          "alpha": 0.64,
+          "systemColor": "backgroundColor",
+          "systemColorSet": "Window",
+          "custom": "#151824",
+          "followColor": 0,
+          "saturationEnabled": false,
+          "lightnessEnabled": false,
+          "sourceType": 1
+        },
+        "border": {
+          "enabled": true,
+          "customSides": false,
+          "width": 1,
           "color": {
-            "custom": "#000000",
-            "alpha": 0.45
+            "enabled": true,
+            "lightnessValue": 0.5,
+            "saturationValue": 0.5,
+            "alpha": 0.22,
+            "systemColor": "textColor",
+            "systemColorSet": "Window",
+            "custom": "#bedafa",
+            "followColor": 0,
+            "saturationEnabled": false,
+            "lightnessEnabled": false,
+            "sourceType": 1
+          }
+        },
+        "radius": {
+          "enabled": true,
+          "corner": {
+            "topLeft": 18,
+            "topRight": 18,
+            "bottomRight": 18,
+            "bottomLeft": 18
+          }
+        },
+        "shadow": {
+          "background": {
+            "enabled": true,
+            "size": 16,
+            "xOffset": 0,
+            "yOffset": 3,
+            "color": {
+              "enabled": true,
+              "alpha": 0.3,
+              "custom": "#000000",
+              "sourceType": 0
+            }
+          }
+        },
+        "padding": {
+          "enabled": true,
+          "side": {
+            "left": 10,
+            "right": 10,
+            "top": 4,
+            "bottom": 4
+          }
+        },
+        "margin": {
+          "enabled": true,
+          "side": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 6
           }
         }
-      },
-      "padding": {
-        "enabled": true,
-        "side": {
-          "left": 10,
-          "right": 10,
-          "top": 4,
-          "bottom": 4
-        }
-      },
-      "margin": {
-        "enabled": true,
-        "side": {
-          "left": 0,
-          "right": 0,
-          "top": 0,
-          "bottom": 6
-        }
       }
+    },
+    "nativePanel": {
+      "background": {
+        "enabled": true,
+        "opacity": 0,
+        "shadow": false
+      },
+      "floatingDialogs": true,
+      "floatingDialogsAllowOverride": true
     }
   }
 }

@@ -2,6 +2,7 @@
 // Top Bar: floating translucent island with Andromeda Launcher, Global Menu,
 //          compact clock, system tray, Plasma Control Centre, and Panel Colorizer.
 // Bottom Dock: floating centered dodge-windows dock with native launchers & trash.
+// Panel Colorizer uses sourceType: 1 (System Color) so both panels follow Dark & Light modes live.
 
 function hasWidget(widgetId) {
     return typeof knownWidgetTypes !== "undefined" &&
@@ -9,37 +10,124 @@ function hasWidget(widgetId) {
 }
 
 const presetBase = userDataPath() + "/.config/panel-colorizer/presets";
-const nativePanelBackground = { enabled: false, opacity: 0 };
 
 const topGlobalSettings = {
     panel: {
-        enabled: true,
-        blurBehind: true,
-        backgroundColor: { enabled: true, custom: "#151824", alpha: 0.62 },
-        border: { enabled: true, width: 1, color: { custom: "#bedafa", alpha: 0.3 } },
-        radius: {
+        normal: {
             enabled: true,
-            corner: { topLeft: 14, topRight: 14, bottomLeft: 14, bottomRight: 14 }
-        },
-        shadow: { background: { enabled: true, size: 12, color: { custom: "#000000", alpha: 0.38 } } },
-        padding: { enabled: true, side: { left: 8, right: 8, top: 2, bottom: 2 } },
-        margin: { enabled: true, side: { left: 8, right: 8, top: 4, bottom: 0 } }
+            blurBehind: true,
+            backgroundColor: {
+                enabled: true,
+                lightnessValue: 0.5,
+                saturationValue: 0.5,
+                alpha: 0.68,
+                systemColor: "backgroundColor",
+                systemColorSet: "Window",
+                custom: "#151824",
+                followColor: 0,
+                saturationEnabled: false,
+                lightnessEnabled: false,
+                sourceType: 1
+            },
+            border: {
+                enabled: true,
+                customSides: false,
+                width: 1,
+                color: {
+                    enabled: true,
+                    lightnessValue: 0.5,
+                    saturationValue: 0.5,
+                    alpha: 0.2,
+                    systemColor: "textColor",
+                    systemColorSet: "Window",
+                    custom: "#bedafa",
+                    followColor: 0,
+                    saturationEnabled: false,
+                    lightnessEnabled: false,
+                    sourceType: 1
+                }
+            },
+            radius: {
+                enabled: true,
+                corner: { topLeft: 14, topRight: 14, bottomRight: 14, bottomLeft: 14 }
+            },
+            shadow: {
+                background: {
+                    enabled: true,
+                    size: 12,
+                    xOffset: 0,
+                    yOffset: 2,
+                    color: { enabled: true, alpha: 0.28, custom: "#000000", sourceType: 0 }
+                }
+            },
+            padding: { enabled: true, side: { left: 8, right: 8, top: 2, bottom: 2 } },
+            margin: { enabled: true, side: { left: 8, right: 8, top: 4, bottom: 0 } }
+        }
+    },
+    nativePanel: {
+        background: { enabled: true, opacity: 0, shadow: false },
+        floatingDialogs: true,
+        floatingDialogsAllowOverride: true
     }
 };
 
 const dockGlobalSettings = {
     panel: {
-        enabled: true,
-        blurBehind: true,
-        backgroundColor: { enabled: true, custom: "#151824", alpha: 0.58 },
-        border: { enabled: true, width: 1, color: { custom: "#bedafa", alpha: 0.34 } },
-        radius: {
+        normal: {
             enabled: true,
-            corner: { topLeft: 18, topRight: 18, bottomLeft: 18, bottomRight: 18 }
-        },
-        shadow: { background: { enabled: true, size: 18, color: { custom: "#000000", alpha: 0.45 } } },
-        padding: { enabled: true, side: { left: 10, right: 10, top: 4, bottom: 4 } },
-        margin: { enabled: true, side: { left: 0, right: 0, top: 0, bottom: 6 } }
+            blurBehind: true,
+            backgroundColor: {
+                enabled: true,
+                lightnessValue: 0.5,
+                saturationValue: 0.5,
+                alpha: 0.64,
+                systemColor: "backgroundColor",
+                systemColorSet: "Window",
+                custom: "#151824",
+                followColor: 0,
+                saturationEnabled: false,
+                lightnessEnabled: false,
+                sourceType: 1
+            },
+            border: {
+                enabled: true,
+                customSides: false,
+                width: 1,
+                color: {
+                    enabled: true,
+                    lightnessValue: 0.5,
+                    saturationValue: 0.5,
+                    alpha: 0.22,
+                    systemColor: "textColor",
+                    systemColorSet: "Window",
+                    custom: "#bedafa",
+                    followColor: 0,
+                    saturationEnabled: false,
+                    lightnessEnabled: false,
+                    sourceType: 1
+                }
+            },
+            radius: {
+                enabled: true,
+                corner: { topLeft: 18, topRight: 18, bottomRight: 18, bottomLeft: 18 }
+            },
+            shadow: {
+                background: {
+                    enabled: true,
+                    size: 16,
+                    xOffset: 0,
+                    yOffset: 3,
+                    color: { enabled: true, alpha: 0.3, custom: "#000000", sourceType: 0 }
+                }
+            },
+            padding: { enabled: true, side: { left: 10, right: 10, top: 4, bottom: 4 } },
+            margin: { enabled: true, side: { left: 0, right: 0, top: 0, bottom: 6 } }
+        }
+    },
+    nativePanel: {
+        background: { enabled: true, opacity: 0, shadow: false },
+        floatingDialogs: true,
+        floatingDialogsAllowOverride: true
     }
 };
 
@@ -110,7 +198,6 @@ if (hasWidget("luisbocanegra.panel.colorizer")) {
     topColorizer.writeConfig("hideWidget", true);
     topColorizer.writeConfig("lastPreset", presetBase + "/edhersanos-liquid-glass-top");
     topColorizer.writeConfig("globalSettings", JSON.stringify(topGlobalSettings));
-    topColorizer.writeConfig("nativePanelBackground", JSON.stringify(nativePanelBackground));
     topColorizer.reloadConfig();
 }
 
@@ -157,7 +244,6 @@ if (hasWidget("luisbocanegra.panel.colorizer")) {
     dockColorizer.writeConfig("hideWidget", true);
     dockColorizer.writeConfig("lastPreset", presetBase + "/edhersanos-liquid-glass-dock");
     dockColorizer.writeConfig("globalSettings", JSON.stringify(dockGlobalSettings));
-    dockColorizer.writeConfig("nativePanelBackground", JSON.stringify(nativePanelBackground));
     dockColorizer.reloadConfig();
 }
 

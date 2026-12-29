@@ -91,6 +91,7 @@ Wrapper ligero sobre `just` que lee `/usr/share/edhersanos/justfile`:
 | `edhersan apps-utiles` | Abre el App Manager Liquid Glass (PyQt6) en la pestaña **Apps útiles** |
 | `edhersan apps-gaming` | Abre el App Manager Liquid Glass (PyQt6) en la pestaña **Apps Gaming** |
 | `edhersan rebuild-ui` | Clona, compila e instala Darkly, `kwin-effects-glass`, Plasma Control Centre, Andromeda y Panel Colorizer |
+| `edhersan theme [dark\|light\|toggle]` | Alterna entre los modos **Liquid Glass Dark** (`EdhersanOS`) y **Light** (`EdhersanOSLight`) |
 | `edhersan apply-theme` | Aplica la identidad visual (Darkly, KWin Liquid Glass, Fish, Starship, Fastfetch, Konsole, avatar, Look & Feel y wallpaper) |
 | `edhersan update-multiboot` | Instala/actualiza el tema GRUB y re-escanea Windows y otras distros Linux (`os-prober`) |
 | `edhersan fix-dualboot-clock [local\|utc]` | Sincroniza el reloj RTC para dual-boot con Windows (`local` por defecto) o revierte a `utc` |

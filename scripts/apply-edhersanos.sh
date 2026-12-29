@@ -235,6 +235,10 @@ for cfg in \
     /usr/share/edhersanos/panel-colorizer/edhersanos-liquid-glass-dock.json \
     /etc/skel/.config/panel-colorizer/presets/edhersanos-liquid-glass-top/settings.json \
     /etc/skel/.config/panel-colorizer/presets/edhersanos-liquid-glass-dock/settings.json \
+    /usr/share/color-schemes/EdhersanOSLight.colors \
+    /usr/share/plasma/look-and-feel/org.edhersanos.light.desktop/metadata.json \
+    /usr/share/plasma/look-and-feel/org.edhersanos.light.desktop/contents/defaults \
+    /etc/skel/.local/share/konsole/EdhersanOSLight.colorscheme \
     /usr/share/plasma/plasmoids/org.edhersanos.controlcenter/metadata.json; do
     if [[ -f "${cfg}" ]]; then
         chown root:root "${cfg}"

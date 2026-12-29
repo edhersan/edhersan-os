@@ -42,6 +42,61 @@ fix-dualboot-clock mode="local":
             ;;
     esac
 
+# Switch EdhersanOS between Liquid Glass Dark and Light modes: 'toggle' (default), 'dark', or 'light'
+theme mode="toggle":
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    target="{{mode}}"
+    if [[ "${target}" == "toggle" ]]; then
+        current=""
+        if command -v kreadconfig6 >/dev/null 2>&1; then
+            current="$(kreadconfig6 --file kdeglobals --group General --key ColorScheme --default EdhersanOS)"
+        fi
+        if [[ "${current}" == "EdhersanOSLight" ]]; then
+            target="dark"
+        else
+            target="light"
+        fi
+    fi
+
+    case "${target}" in
+        dark)
+            scheme="EdhersanOS"
+            lnf="org.edhersanos.desktop"
+            icons="breeze-dark"
+            ;;
+        light)
+            scheme="EdhersanOSLight"
+            lnf="org.edhersanos.light.desktop"
+            icons="breeze"
+            ;;
+        *)
+            echo "ERROR: Invalid mode '{{mode}}'. Use 'dark', 'light', or 'toggle'." >&2
+            exit 1
+            ;;
+    esac
+
+    if command -v kwriteconfig6 >/dev/null 2>&1; then
+        kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel "org.edhersanos.desktop" || true
+        kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel "org.edhersanos.light.desktop" || true
+        kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage "${lnf}" || true
+        kwriteconfig6 --file kdeglobals --group KDE --key ColorScheme "${scheme}" || true
+        kwriteconfig6 --file kdeglobals --group General --key ColorScheme "${scheme}" || true
+        kwriteconfig6 --file kdeglobals --group Icons --key Theme "${icons}" || true
+    fi
+
+    if [[ -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" ]]; then
+        if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
+            plasma-apply-colorscheme "${scheme}" || true
+        fi
+        if command -v qdbus6 >/dev/null 2>&1; then
+            qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+        fi
+    fi
+
+    echo "EdhersanOS theme switched to: ${target} (${scheme})"
+
 # Apply EdhersanOS visual identity (shell, Starship, Fastfetch, Konsole, Darkly, KWin Liquid Glass, avatar, Look & Feel & wallpaper)
 apply-theme:
     #!/usr/bin/env bash
@@ -74,6 +129,7 @@ apply-theme:
     copy_with_backup /etc/skel/.config/panel-colorizer/presets/edhersanos-liquid-glass-top/settings.json "${HOME}/.config/panel-colorizer/presets/edhersanos-liquid-glass-top/settings.json"
     copy_with_backup /etc/skel/.config/panel-colorizer/presets/edhersanos-liquid-glass-dock/settings.json "${HOME}/.config/panel-colorizer/presets/edhersanos-liquid-glass-dock/settings.json"
     copy_with_backup /etc/skel/.local/share/konsole/EdhersanOS.colorscheme "${HOME}/.local/share/konsole/EdhersanOS.colorscheme"
+    copy_with_backup /etc/skel/.local/share/konsole/EdhersanOSLight.colorscheme "${HOME}/.local/share/konsole/EdhersanOSLight.colorscheme"
     copy_with_backup /etc/skel/.local/share/konsole/EdhersanOS.profile "${HOME}/.local/share/konsole/EdhersanOS.profile"
     copy_with_backup /etc/skel/.config/konsolerc "${HOME}/.config/konsolerc"
     copy_with_backup /usr/share/edhersanos/avatar.png "${HOME}/.face.icon"
@@ -81,6 +137,8 @@ apply-theme:
 
     if command -v kwriteconfig6 >/dev/null 2>&1; then
         kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage "org.edhersanos.desktop" || true
+        kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel "org.edhersanos.desktop" || true
+        kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel "org.edhersanos.light.desktop" || true
         kwriteconfig6 --file kdeglobals --group KDE --key ColorScheme "EdhersanOS" || true
         kwriteconfig6 --file kdeglobals --group General --key ColorScheme "EdhersanOS" || true
         kwriteconfig6 --file kdeglobals --group General --key fixed "JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1" || true

@@ -1,5 +1,7 @@
 [KDE]
 LookAndFeelPackage=org.edhersanos.desktop
+DefaultDarkLookAndFeel=org.edhersanos.desktop
+DefaultLightLookAndFeel=org.edhersanos.light.desktop
 ColorScheme=EdhersanOS
 widgetStyle=Darkly
 SingleClick=false
