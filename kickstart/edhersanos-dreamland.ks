@@ -20,10 +20,10 @@ shutdown
 
 services --enabled=NetworkManager,ModemManager,sddm,edhersan-grub-multiboot
 
-# Live rootfs image partitioning (livemedia-creator container image)
+# Live rootfs image partitioning (livemedia-creator container image; 16 GiB headroom for %post C++ UI build)
 zerombr
 clearpart --all --initlabel
-part / --size 12288 --fstype ext4
+part / --size 16384 --fstype ext4
 
 bootloader --timeout=5 --append="rhgb quiet"
 
@@ -320,6 +320,45 @@ else
     echo "WARNING: Could not download JetBrainsMono Nerd Font." >&2
 fi
 
+# Build and install Liquid Glass UI C++ plugins & plasmoids (Fedora 45 / Plasma 6.8.4)
+# Installs Qt6/KF6/KWin devel deps via dnf5 and compiles Darkly, kwin-effects-glass,
+# AndromedaLauncher, Plasma Control Centre, and Panel Colorizer into /usr.
+if [[ -x /usr/share/edhersanos/scripts/build-liquid-glass-ui.sh ]]; then
+    echo "Building Liquid Glass UI C++ plugins and plasmoids..."
+    /usr/share/edhersanos/scripts/build-liquid-glass-ui.sh
+    ldconfig || true
+else
+    echo "ERROR: /usr/share/edhersanos/scripts/build-liquid-glass-ui.sh not found or not executable." >&2
+    exit 1
+fi
+
+# Mirror EdhersanOS presets into Panel Colorizer built-in preset directory
+PC_PRESETS_DIR="/usr/share/plasma/plasmoids/luisbocanegra.panel.colorizer/contents/ui/presets"
+if [[ ! -d "${PC_PRESETS_DIR}" ]]; then
+    echo "ERROR: Panel Colorizer presets directory not found at ${PC_PRESETS_DIR}" >&2
+    exit 1
+fi
+
+for preset in edhersanos-liquid-glass-top edhersanos-liquid-glass-dock; do
+    src_json="/usr/share/edhersanos/panel-colorizer/${preset}.json"
+    if [[ ! -f "${src_json}" ]]; then
+        echo "ERROR: Missing EdhersanOS Panel Colorizer preset source: ${src_json}" >&2
+        exit 1
+    fi
+    install -d -o root -g root -m 0755 "${PC_PRESETS_DIR}/${preset}"
+    install -o root -g root -m 0644 "${src_json}" "${PC_PRESETS_DIR}/${preset}/settings.json"
+done
+
+# Ensure root:root ownership on newly installed third-party plasmoids
+for plasmoid_path in \
+    /usr/share/plasma/plasmoids/AndromedaLauncher \
+    /usr/share/plasma/plasmoids/luisbocanegra.panel.colorizer \
+    /usr/share/plasma/plasmoids/org.cesar.plasmacontrolcenter.*; do
+    if [[ -e "${plasmoid_path}" ]]; then
+        chown -R root:root "${plasmoid_path}"
+    fi
+done
+
 # Plymouth boot theme
 if [[ -f /usr/share/plymouth/themes/edhersanos/edhersanos.plymouth ]] && command -v plymouth-set-default-theme >/dev/null 2>&1; then
     plymouth-set-default-theme edhersanos || true
@@ -345,6 +384,8 @@ SELINUX_TARGETS=(
     /usr/libexec/edhersanos
     /usr/lib/systemd/system
     /usr/lib/plasmalogin
+    /usr/lib64/qt6/plugins
+    /usr/lib64/qt6/qml
     /usr/share/edhersanos
     /usr/share/applications
     /usr/share/backgrounds
@@ -375,6 +416,8 @@ elif command -v setfiles >/dev/null 2>&1 && [[ -f /etc/selinux/targeted/contexts
     fi
 fi
 
-# Clean package caches
+# Clean temporary build directories and dnf5 caches to keep the Live ISO lean
+rm -rf /tmp/edhersanos-ui-* /tmp/JetBrainsMono.tar.xz /var/tmp/* /root/.cache
 dnf5 clean all || true
+rm -rf /var/cache/dnf/* /var/cache/libdnf5/*
 %end
